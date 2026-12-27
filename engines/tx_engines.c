@@ -1,8 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Textura engine registry: every engine in the build (the player's selector and the bench list come from here). */
+/* Textura engine registry: every engine in the build (the player's selector and the bench list come from here).
+ * The FM-1 app (TX_APP) keeps no "test": the calibration tone has no path on the device (no family, preset or UI
+ * reaches it), and its ~2 KB of flash is the geiger counter's room (app.ld's XIP slot is fixed). */
 #include "tx_engine.h"
 
+#ifndef TX_APP
 extern const tx_engine_t tx_eng_test;
+#endif
 extern const tx_engine_t tx_eng_drip;
 extern const tx_engine_t tx_eng_candle;
 extern const tx_engine_t tx_eng_sparks;
@@ -41,7 +45,9 @@ extern const tx_engine_t tx_eng_source;
 extern const tx_engine_t tx_eng_geiger;
 
 const tx_engine_t *const tx_engines[] = {
+#ifndef TX_APP
     &tx_eng_test,
+#endif
     &tx_eng_drip,
     &tx_eng_candle,
     &tx_eng_sparks,

@@ -60,8 +60,8 @@ needs no copy of Frodhes to build or install.
 
 ## What you get
 
-- **10 landscapes, 103 sounds**: Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds and
-  Wild birds. A landscape is a place to start: its sounds load onto the lanes, ready to play.
+- **11 landscapes, 104 sounds**: Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds,
+  Wild birds and Artificial. A landscape is a place to start: its sounds load onto the lanes, ready to play.
 - **4 lanes**: four sounds at once, any sound on any lane. Each lane has HOW MANY (how many sources: off, 1 .. 32),
   HOW ACTIVE (rare to busy), pan, volume and mute.
 - **Effects, in the order the sound goes through them**: compressor, drive (five types), filter (a high-pass into a
@@ -81,7 +81,7 @@ needs no copy of Frodhes to build or install.
 - **Connections**: MIDI over USB and the TRS input (each lane on its own channel), and audio over USB as well as
   the headphone jack.
 - **Presets**: factory presets in families (DREAMS among them: long, unreal reverbs), 16 slots for your own (SAVE
-  picks a free slot and a name, so nothing is overwritten), and the 10 landscapes. EFFECTS ON LOAD says whether a
+  picks a free slot and a name, so nothing is overwritten), and the 11 landscapes. EFFECTS ON LOAD says whether a
   preset brings its effects (NEVER on the FM-1 at first, for playing live).
 - **On your computer too**: the same engines as a plugin, [below](#on-your-computer-the-desktop-plugin).
 
@@ -90,7 +90,7 @@ needs no copy of Frodhes to build or install.
 Textura also runs in your music software as an instrument plugin: CLAP and VST3 on macOS, Windows and Linux, and an
 Audio Unit on macOS.
 
-- The same 103 engines, presets, landscapes and effects as the FM-1, computed by the same code. A computer has room to
+- The same 104 sounds, presets, landscapes and effects as the FM-1, computed by the same code. A computer has room to
   spare, so nothing is thinned: every lane plays all its events.
 - **16 lanes** instead of 4, each on its own MIDI channel.
 - Its own window: the **MAP** and **SPACE** views to place sources, the lanes with a drawer for the selected one, and

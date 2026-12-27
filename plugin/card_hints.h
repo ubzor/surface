@@ -108,6 +108,7 @@ static const struct { const char *snd, *eng; } TXH_SND[] = {
     { "wood pigeon", "Wild birds" },
     { "nightjar", "Wild birds" },
     { "bittern", "Wild birds" },
+    { "geiger counter", "Geiger counter" },
 };
 static const struct { const char *eng, *card, *hint; } TXH_CARD[] = {
     { "Rain on water", "DROPS", "The drops' size: small drops .. big drops" },
@@ -347,6 +348,10 @@ static const struct { const char *eng, *card, *hint; } TXH_CARD[] = {
     { "Wild birds", "CHURR", "The nightjar: how long each churr lasts" },
     { "Wild birds", "SWITCH", "The nightjar: how often its churr changes pitch" },
     { "Wild birds", "BOOMS", "The bittern: booms in a bout, few .. many" },
+    { "Geiger counter", "TONE", "The clicker: the dry electronics tick (low) .. the same click through the counter's body, a band at ~1.5 kHz (high)" },
+    { "Geiger counter", "DEAD", "The tube's dead time: off .. 20 ms. After each recorded count the tube is blind; at high rates the observed rate saturates" },
+    { "Geiger counter", "SCATTER", "Click to click, the click's own height: all alike .. +-6 dB of spread" },
+    { "Geiger counter", "DRIFT", "The unsealed source: the count rate wanders on its own: steady .. +-50 % over ~12 s" },
 };
 static const struct { const char *eng, *desc; } TXH_ENG[] = {
     { "Rain on water", "Raindrops falling on a pond or a lake." },
@@ -387,5 +392,6 @@ static const struct { const char *eng, *desc; } TXH_ENG[] = {
     { "Cicada up close", "One cicada, close, with all the parts of its song to shape, played freely from the keys." },
     { "Songbirds", "Birds that sing: each has its own repertoire of song types and varies them, as the real bird does." },
     { "Wild birds", "Birds by their calls: each calls its own way, in series, bouts or drumming." },
+    { "Geiger counter", "A Geiger counter." },
 };
 #endif

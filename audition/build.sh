@@ -5,7 +5,8 @@
 #   python3 -m http.server -d build/audition 8000      then open http://localhost:8000
 set -e
 cd "$(dirname "$0")/.."
-if [ -f .local/emsdk/emsdk_env.sh ]; then . .local/emsdk/emsdk_env.sh >/dev/null 2>&1; fi
+# (sourced from its own folder, as web/build.sh: under dash, emsdk_env.sh cannot find where it is and sets nothing)
+if [ -f .local/emsdk/emsdk_env.sh ]; then cd .local/emsdk && . ./emsdk_env.sh >/dev/null 2>&1; cd ../..; fi
 command -v emcc >/dev/null || { echo "no emcc: install emsdk into .local/emsdk (see audition/README.md)"; exit 1; }
 mkdir -p build/audition
 emcc -O2 -std=c99 -D_DEFAULT_SOURCE -Iengines -Ibench -Wall -Wno-unused-function \

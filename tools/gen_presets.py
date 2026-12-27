@@ -17,7 +17,7 @@ OUT = ROOT / "firmware" / "src" / "presets.h"
 TEST = ROOT / "tests" / "scripts" / "presets.txt"
 LSH = ROOT / "firmware" / "src" / "landscapes.h"
 
-FAM = "WSIFDATXBY"                     # the families' letters, in LS order
+FAM = "WSIFDATXBYG"                    # the families' letters, in LS order
 ROLE = {"F": 0, "M": -6, "B": -12}
 NAME_OK = re.compile(r"^[A-Z0-9 \-&'.]{1,11}$")
 # the effects: each set names the values it moves off the defaults; the rest are the defaults (scenes.c scn_factory
@@ -92,7 +92,7 @@ def sounds():
     out = {}
     for i, m in enumerate(re.finditer(r'^\s*\{"([^"]+)", \d+, \{(.*)\}\},\s*$', t, re.M)):
         out[FAM[i]] = re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+\}', m.group(2))
-    assert len(out) == len(FAM), "landscapes.h: not the ten families"
+    assert len(out) == len(FAM), f"landscapes.h: {len(out)} families, not the {len(FAM)} the letters cover"
     return out
 
 

@@ -45,6 +45,7 @@ static const uint32_t GR_SW[LS_N] = {
     0x35FFFFu,      /* Insects: 3, the bees 1 */
     0x0FFFFFu,      /* Songbirds: 3 */
     0x0FFFFFu,      /* Wild birds: 3 */
+    0x000000u,      /* Artificial: the geiger counter 0 (its counts ride no groove) */
 };
 static int32_t gr_cursor(uint32_t k)            /* lane k's place in the span now (0 .. 255; -1: no pulse): the UI's
                                                  * sweep cursor */

@@ -6,7 +6,7 @@
  * and the audition player run, linked as their own objects). Below both is platform.c: on the FM-1 the hardware; with
  * DINGHY_HOST tests/host.c, a fake FM-1 that runs a script and writes the screen (PPM) and the sound (WAV).
  *
- * Stage (UI-PLAN piece 7): the ten landscapes on four lanes (scape.c), the keys in LANDSCAPE and PLAY mode with their
+ * Stage (UI-PLAN piece 7): the eleven landscapes on four lanes (scape.c), the keys in LANDSCAPE and PLAY mode with their
  * LEDs (notes.c), the params table with its CC and NRPN (params.c), the tempo clock (tempo.c), the LFOs and the mod
  * matrix (mod.c), the scenes and the settings (scenes.c), RANDOM's dice (dice.c), the screen in Frodhes' look (ui.c);
  * MIDI notes on channel 1 play the selected lane, on a lane's own channel that lane (notes.c), program changes pick a

@@ -38,7 +38,7 @@ an electric piano for the same keyboard by the same author.
    [MOD MATRIX](#mod-matrix), [GROOVE](#groove-and-groove-lanes), [TEMPO](#tempo), [SCALE](#scale),
    [MIDI CLOCK](#midi-clock), [MIDI IN](#midi-in), [BINAURAL](#binaural) (the OUTPUT page), [DISPLAY](#display), [the sound browser](#the-sound-browser-sounds),
    [the presets list](#the-presets-list-presets), [the save mode](#the-save-mode)
-5. [The sounds](#5-the-sounds): [all 103 at a glance](#all-103-sounds-at-a-glance), then each family and its engines
+5. [The sounds](#5-the-sounds): [all 104 at a glance](#all-104-sounds-at-a-glance), then each family and its engines
 6. [Presets, landscapes and scenes](#6-presets-landscapes-and-scenes): [RANDOM](#random)
 7. [The effects](#7-the-effects)
 8. [LFO: LFOs, envelopes, followers and the matrix](#8-lfo-lfos-envelopes-followers-and-the-matrix)
@@ -55,13 +55,13 @@ Every feature in a line or two. Each one links to its full description.
 
 | | |
 | --- | --- |
-| **Landscapes** | Ten places to start from: Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds and Wild birds. Pick one and its sounds come onto the lanes, ready to play. [More](#6-presets-landscapes-and-scenes) |
+| **Landscapes** | Eleven places to start from: Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds, Wild birds and Artificial. Pick one and its sounds come onto the lanes, ready to play. [More](#6-presets-landscapes-and-scenes) |
 | **Four lanes** | Four sounds at once, any sound on any lane (the same one on two lanes too). Each lane has HOW MANY, HOW ACTIVE, a volume, a pan and a mute. [More](#2-the-idea-landscapes-lanes-and-clouds) |
-| **103 sounds in 10 families** | Rain, brooks, waves, drips, stones, gravel, sand, minerals, ice, glass, fire, sparks, wood, wind, chimes, thunder, insects and twenty birds. Every one computed live, each with its own controls. [More](#5-the-sounds) |
+| **104 sounds in 11 families** | Rain, brooks, waves, drips, stones, gravel, sand, minerals, ice, glass, fire, sparks, wood, wind, chimes, thunder, insects, twenty birds and a Geiger counter. Every one computed live, each with its own controls. [More](#5-the-sounds) |
 | **HOW MANY and HOW ACTIVE** | Two rows of white keys: how many sources play (off, 1, 2, 4, 10, 19 or 32) and how often they sound (rare to busy). [More](#your-first-sound) |
 | **Mute** | Hold a lane's black key: the lane goes silent but keeps playing, so it comes back at once. Tap the last black key (F#5) to mute every lane at once. [More](#the-keys) |
 | **The sound browser** | SEQ lists every sound by family. Turn to one and you hear it on the lane before you keep it. [More](#the-sound-browser-sounds) |
-| **Presets, scenes and undo** | 110 factory presets in eleven families, 16 slots of your own, the ten landscapes as starting points. Hold SAVE to undo a load. [More](#6-presets-landscapes-and-scenes) |
+| **Presets, scenes and undo** | 110 factory presets in eleven families, 16 slots of your own, the eleven landscapes as starting points. Hold SAVE to undo a load. [More](#6-presets-landscapes-and-scenes) |
 | **The effects chain** | Compressor, drive (five types), filter (a high-pass into a low-pass), grain delay (from a plain echo to an evolving cloud) and reverb (eight spaces, shimmer). [More](#7-the-effects) |
 | **PERFORM** | One page to play the effects live: HIGH PASS, LOW PASS, DELAY MIX and REVERB MIX. [More](#perform) |
 | **8 LFOs** | Twelve shapes, from a sine to gusts and chaos, free or synced to the tempo. [More](#lfo-lfo-phase-lfo-level) |
@@ -200,7 +200,7 @@ on every sound.
 **No two events alike.** Every drop is a little bigger or smaller, every stone strikes at another spot, every call
 comes a little earlier or later. The timing is never an even beat, and the cloud never loops.
 
-**A landscape is a place to start.** The ten landscapes are the ten families of sounds. Load one and its sounds come
+**A landscape is a place to start.** The eleven landscapes are the eleven families of sounds. Load one and its sounds come
 onto the lanes. From there you can put any sound on any lane, from any family, and save the result as a preset.
 
 **One page, four knobs.** The screen shows one page at a time, with four cards drawn as rows from K1 at the top to K4
@@ -812,7 +812,7 @@ footer says **ALL 16 USED: REPLACES U01**. The factory presets are never written
 
 ## 5. The sounds
 
-Textura has **103 sounds** in **10 families**. Each family is also a landscape. Any sound can go on any lane ([the sound browser](#the-sound-browser-sounds)), and every sound has its own cards on its [SOUND](#sound) pages: up to eight, four on a page. The cards are the source's own physical controls: a drop's size, a fire's moisture, a bird's excitement.
+Textura has **104 sounds** in **11 families**. Each family is also a landscape. Any sound can go on any lane ([the sound browser](#the-sound-browser-sounds)), and every sound has its own cards on its [SOUND](#sound) pages: up to eight, four on a page. The cards are the source's own physical controls: a drop's size, a fire's moisture, a bird's excitement.
 
 Behind the sounds are **engines**: one engine can make several sounds, each with its own setting (a campfire and a bonfire are the same fire engine, at a different size). Sounds that share an engine share their cards, so this chapter describes each engine once, with a picture of its SOUND page.
 
@@ -830,7 +830,7 @@ Each card shows 0 to 127. At 64 most cards give the sound's own setting, and DIS
 
 In PLAY mode a key sets the size or pitch of the events, so a sound keeps its character: lower keys play bigger drops, stones or birds ([section 10](#10-play-mode-and-scales)).
 
-### All 103 sounds at a glance
+### All 104 sounds at a glance
 
 | Family | Sounds | Engines |
 | --- | --- | --- |
@@ -844,6 +844,7 @@ In PLAY mode a key sets the size or pitch of the events, so a sound keeps its ch
 | **[Insects](#58-insects)** (11) | field cricket, tree cricket, mole cricket, cicada, small cicada, cicada chorus, katydid, grasshopper, honeybee, bumblebee, cicada up close | Crickets, Cicadas, Katydids and grasshoppers, Bees, Cicada up close |
 | **[Songbirds](#59-songbirds)** (10) | songbird, blackbird, song thrush, nightingale, robin, wren, hermit thrush, skylark, wood thrush, reed warbler | Songbirds |
 | **[Wild birds](#510-wild-birds)** (10) | chirper, crow, gull, curlew, oystercatcher, cuckoo, woodpecker, wood pigeon, nightjar, bittern | Wild birds |
+| **[Artificial](#511-artificial)** (1) | geiger counter | Geiger counter |
 
 ### 5.1 Water
 
@@ -1725,6 +1726,36 @@ The cards come in the order that matters most for each sound:
 - nightjar: SIZE, DEPTH, DIST, VARY, RATE, CHURR, SWITCH, EXCITE
 - bittern: SIZE, DEPTH, DIST, VARY, TEMPO, BOOMS, EXCITE
 
+### 5.11 Artificial
+
+Not nature: instruments and devices. This is the family the new sounds come into.
+
+| Sound | Engine |
+| --- | --- |
+| geiger counter | Geiger counter |
+
+#### Geiger counter
+
+A Geiger counter. A held key is one radioactive source in the tube, and every count it records is a click: the counts
+are the source's activity, random in time (a Poisson process). The note is the source's activity (x2 per octave up),
+and the press's velocity holds the source close to the window - the counter gets faster, not louder. Two held keys
+superpose as in a real counter: the observed rate is the sum of the sources' rates. With **DEAD** on, the tube is
+blind for a short time after every recorded count, so at high total rates the counting saturates and the crackle
+breaks into a slower, more regular pulse. Let go and the source is out: the counting stops at once (a Geiger counter
+has no tail).
+
+![Geiger counter: its SOUND page](manual/img/eng-geiger.png)
+
+| Card | What it does |
+| --- | --- |
+| **TONE** | The clicker: the dry electronics tick (low) .. the same click through the counter's body, a band at ~1.5 kHz (high) |
+| **DEAD** | The tube's dead time: off .. 20 ms. After each recorded count the tube is blind; at high rates the observed rate saturates |
+| **SCATTER** | Click to click, the click's own height: all alike .. +-6 dB of spread |
+| **DRIFT** | The unsealed source: the count rate wanders on its own: steady .. +-50 % over ~12 s |
+
+The count rate itself is not a card: RATE is moved by HOW MANY and HOW ACTIVE (the activity keys), the note and the
+press's velocity on top.
+
 ## 6. Presets, landscapes and scenes
 
 A preset (a scene) is everything a place is: the four lanes' sounds, their HOW MANY, HOW ACTIVE, playing or stopped,
@@ -1733,12 +1764,12 @@ and the groove. With PRESETS CHANGE TEMPO at YES, the tempo too.
 
 ### Landscapes
 
-The ten landscapes are the ten families: **Water**, **Stones & sand**, **Ice & glass**, **Fire**, **Wood**, **Wind**,
-**Storm**, **Insects**, **Songbirds** and **Wild birds**. A landscape puts its sounds on the lanes as a starting point.
+The eleven landscapes are the eleven families: **Water**, **Stones & sand**, **Ice & glass**, **Fire**, **Wood**, **Wind**,
+**Storm**, **Insects**, **Songbirds**, **Wild birds** and **Artificial**. A landscape puts its sounds on the lanes as a starting point.
 Two ways to load one:
 
 - On the home page, turn **ALGORITHM** (the footer names the landscape) and press **EDIT**. HOME keeps what plays.
-- In the presets list, at the end: **LANDSCAPES**, L01 to L10.
+- In the presets list, at the end: **LANDSCAPES**, L01 to L11.
 
 If the lanes were playing, the new landscape plays at once.
 
@@ -2042,7 +2073,7 @@ well as computers.
 
 | | |
 | --- | --- |
-| **Sound** | Physical models computed live, no samples: 103 sounds in 10 families, played as clouds of events; no two events alike |
+| **Sound** | Physical models computed live, no samples: 104 sounds in 11 families, played as clouds of events; no two events alike |
 | **Lanes** | 4 at once, any sound on any lane; HOW MANY (off, 1, 2, 4, 10, 19, 32), HOW ACTIVE (9 steps), volume, pan, mute |
 | **Audio** | 44.1 kHz, integer processing, 256-frame blocks (5.8 ms), the work shared over both of the FM-1's processor cores; output limiter |
 | **Effects** | COMPRESSOR → DRIVE (5 types) → FILTER (high-pass into low-pass, 12 / 18 / 24 dB) → GRAIN DELAY (20 ms to 2 s, up to 30 grains, freeze) → REVERB (8 types, shimmer) → M/S (mid, side, width, mono) → limiter |

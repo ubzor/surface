@@ -14,7 +14,7 @@
 #                                with them: pr_level.py --fx)
 #   lane: C:sound  nN aN rR pN vN [m]   or  -   (no sound)
 #     C   the family: W Water, S Stones & sand, I Ice & glass, F Fire, D Wood, A Wind, T Storm, X Insects,
-#         B Songbirds, Y Wild birds; the sound by its name there
+#         B Songbirds, Y Wild birds, G Artificial; the sound by its name there
 #     nN  HOW MANY 0 .. 6 (0: loaded, not playing), aN HOW ACTIVE key 0 .. 8 (presets start sparse: quiet start)
 #     rR  its place in the mix: F foreground, M midground, B background (pr_level.py: -6 / -12 dB under F), or a
 #         number of dB under the foreground (r-8)

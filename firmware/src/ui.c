@@ -72,7 +72,7 @@
  *              K2 K3 the name's letters, K4 another name, SAVE again saves, HOME cancels); held 700 ms:
  *              undo the last scene load or the last sound kept (again: redo)
  *   PRESETS    the presets list, over the rows like SOUNDS: one list, each family's header then its presets, USER
- *              (the saved scenes), LANDSCAPES last (each landscape's start, L01..L10: a starting point, as ALGORITHM +
+ *              (the saved scenes), LANDSCAPES last (each landscape's start, L01..L11: a starting point, as ALGORITHM +
  *              EDIT on TEXTURA); it opens on the preset loaded, not moved. PRESETS / ALGORITHM / K1 move the
  *              cursor, nothing loads; SELECT the next / previous family; EDIT loads the one under the cursor and
  *              closes the list, its LOADED toast over the page under it (on the one loaded with FX: YOURS: with its
