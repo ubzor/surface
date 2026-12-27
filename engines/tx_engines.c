@@ -38,6 +38,7 @@ extern const tx_engine_t tx_eng_glass;
 extern const tx_engine_t tx_eng_wood;
 extern const tx_engine_t tx_eng_ice;
 extern const tx_engine_t tx_eng_source;
+extern const tx_engine_t tx_eng_geiger;
 
 const tx_engine_t *const tx_engines[] = {
     &tx_eng_test,
@@ -76,6 +77,7 @@ const tx_engine_t *const tx_engines[] = {
     &tx_eng_wood,
     &tx_eng_ice,
     &tx_eng_source,
+    &tx_eng_geiger,
     0,
 };
 

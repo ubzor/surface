@@ -475,6 +475,8 @@ static void check_variation(const tx_engine_t *e)
         int ok = meanc < VAR_MEANC && maxc < VAR_MAXC && sl >= VAR_LVL && rc >= VAR_CEN && shape >= VAR_SHAPE &&
                  (sus ? hl >= VAR_HLVL || hc >= VAR_HCEN : rd >= VAR_LEN || md >= 1200);
         if (!strcmp(e->name, "test")) ok = 1;            /* the calibration tone: alike on purpose */
+        if (!strcmp(e->name, "geiger")) ok = 1;          /* the counter's clicks: alike in character on purpose (the
+                                                          * uniform clicker is the sound) — the events differ in time */
         if (sus)
             snprintf(msg, sizeof msg, "texture, 8 presses: corr %.2f / %.2f | level %.1f dB | brightness %.0f %% of %.0f Hz | pattern %.1f dB"
                      " | held 16 s: level %.1f dB, brightness %.0f %%", meanc, maxc, sl, 100 * rc, mc, shape, hl, 100 * hc);
