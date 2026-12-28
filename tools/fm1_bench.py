@@ -309,9 +309,9 @@ def main():
              # the app
              f"{cc} -c firmware/crt0.S -o o/crt0.o", f"{cc} -c firmware/hal/fm1_vec.S -o o/fm1_vec.o",
              f"{cc} -c firmware/hal/fm1_isr.S -o o/fm1_isr.o",
-             (f'{cc} {cf} {inc} -DFELUCCA_ID=\\"{a.id}\\" -DFELUCCA_USB_PID={USB_PID:#06x} -DAPP_VER=\\"{a.release or "dev"}\\" '
+             (f'{cc} {cf} {inc} -DFELUCCA_ID=\\"{a.id}\\" -DFELUCCA_USB_PID={USB_PID:#06x} -DAPP_VER=\\"{a.release or "dev"}\\" -DTX_APP '
               + "".join(f"-D{d} " for d in a.define) +
-              "-c firmware/src/textura.c -o o/textura.o"
+              "-c firmware/src/textura.c -o o/textura.o"   # (TX_APP: the device's LS[] table, landscapes.h: no HOST ONLY sounds)
               if a.app else
               f'{cc} {cf} {inc} -DFM1_PROF_TICK -DFELUCCA_ID=\\"{a.id}\\" -DFELUCCA_USB_PID={USB_PID:#06x} -DAPP_VER=\\"bench\\" '
               + "".join(f"-D{d} " for d in a.define) +

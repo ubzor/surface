@@ -517,8 +517,10 @@ const FAMILIES = [
     "wood thrush", "reed warbler"].map(n => [n, n, 0])],
   ["Wild birds", ["chirper", "crow", "gull", "curlew", "oystercatcher", "cuckoo", "woodpecker", "wood pigeon", "nightjar",
     "bittern"].map(n => [n, n, 0])],
-  ["Artificial", [["geiger counter", "#geiger"]]],
+  ["Artificial", [["geiger counter", "#geiger"], ["FM static", "#fmstatic", -1], ["fluorescent lamp", "#fluor", -1]]],
 ];
+// a classic engine's sound may carry a third element, -1 = HOST ONLY: the player plays it (its WASM build links every
+// engine), tools/gen_landscapes.py keeps it out of the firmware's landscapes (the FM-1's flash is full)
 // each sound's own level, dB (a trim on its lane, before the pan; the FM-1's landscapes.h carries it too): its loudness
 // played alone on the firmware's host build (BS.1770 integrated), the median over the everyday keys (HOW MANY 1 .. 3 x
 // HOW ACTIVE rare .. middle), brought to -28 LUFS, but no further than its loudest 1 % of 50 ms peaks reaching -2 dBFS
@@ -546,7 +548,7 @@ const LEVEL_DB = {
     "hermit thrush": 8, "skylark": 7, "wood thrush": 7, "reed warbler": 5},
   "Wild birds": {"chirper": 10, "crow": 3, "gull": 12, "curlew": 15, "oystercatcher": 10, "cuckoo": 10,
     "woodpecker": 12, "wood pigeon": 12, "nightjar": 14, "bittern": 11},
-  "Artificial": {"geiger counter": 0},
+  "Artificial": {"geiger counter": 0, "FM static": 0, "fluorescent lamp": 0},
 };
 // each sound's key curve, dB (tools/snd_level.py writes it; the FM-1's landscapes.h LS_KC): a gain at HOW MANY 1, 3, 6
 // x HOW ACTIVE rare, middle, busy, bilinear between them, that bends its own loudness over the keys into a common
@@ -676,7 +678,9 @@ const KEY_DB = {
     "bittern": [0.5, 0.5, -0.5, 0.5, 0.5, -3.5, 0, -4.5, -4],
   },
   "Artificial": {
-    "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5]
+    "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5],
+    "FM static": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "fluorescent lamp": [0, 0, 0, 0, 0, 0, 0, 0, 0]
   },
 };
 function kcWant(k) {                                 // the lane's key curve now, dB x 16 (as scape.c sc_kc_want)
@@ -890,7 +894,9 @@ const QUICK = {
   wood: { p: [["LOAD", 110, 15], ["CREAK", 15, 70]], every: [30, 2] },
   ice: { p: [["AMOUNT", 20, 127]], every: [30, 1.5] },
   geiger: { p: [["RATE", 20, 127]] }
-};   // geiger: a held engine (key 60 down while it runs); its steps move the count rate, ~1.7 .. ~94 /s at C4 vel100
+};   // geiger: a held engine (key 60 down while it runs); the steps move the count rate (~1.7 .. ~94 /s at
+     // C4 vel100). The host-only sound (FM static: FAMILIES' -1) keeps no activity map: the map is device
+     // data (LS_QUICK), and its parameters are set through the player's sliders
 const quick = [0, 1, 2, 3].map(() => ({ step: 7, cur: {}, timer: 0 }));
 function engName(k) { return layers[k].eng >= 0 ? S(M._txw_name(layers[k].eng)) : ""; }
 function pidOf(k, name) {                             // a parameter id of layer k's engine, by name (-1: none)

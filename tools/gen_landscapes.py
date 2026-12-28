@@ -8,6 +8,9 @@ never drift: the player is the development view, the firmware plays the same sou
 
 Read from app.js: FAMILIES (each landscape's sounds: a SOURCE preset and TYPE, or "#engine" a classic engine, or
 [name, "#engine"] a classic engine under a name of its own),
+A FAMILIES sound's third element -1 = HOST ONLY (the player plays it, the device does not: its engine is out of the
+device build's registry, engines/tx_engines.c under TX_APP): the device's LS[] table (TX_APP) keeps no such sound, the
+host's and the web emulator's table (no TX_APP) keeps every one, so the emulator offers and plays it like any other.
 QUICK (a classic engine's activity map: its parameters from C4 to C6, a one-shot engine's gap between presses, a turned
 engine's gap between turns, a caller's call length, a chord held, a measured curve),
 COUNT_V, COUNT_N, NCNT, NACT (the HOW MANY and HOW ACTIVE keys)."""
@@ -60,9 +63,30 @@ def c_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def host_only(snd):
+    return len(snd) > 2 and snd[2] == -1    # FAMILIES' third element -1 = HOST ONLY (the player plays it; the device does not)
+
+
+def fam_rows(fams, lv):
+    rows = []
+    for name, sounds in fams:
+        items = []
+        for snd in sounds:
+            t = trim_q12(lv.get(name, {}).get(snd[0].lstrip("#"), 0))
+            if snd[0].startswith("#"):
+                items.append(f"{{{c_str(snd[0][1:])}, {c_str(snd[0][1:])}, 0, 1, {t}}}")
+            elif len(snd) > 1 and snd[1].startswith("#"):          # [name, "#engine"]: a classic engine, named
+                items.append(f"{{{c_str(snd[0])}, {c_str(snd[1][1:])}, 0, 1, {t}}}")
+            else:
+                items.append(f"{{{c_str(snd[0])}, {c_str(snd[1])}, {int(snd[2])}, 0, {t}}}")
+        rows.append(f"    {{{c_str(name)}, {len(sounds)}, {{" + ", ".join(items) + "}},")
+    return rows
+
+
 def generate():
     src = APP.read_text()
     fams, qk, lv, kd = families(src), quick(src), level_db(src), key_db(src)
+    fams_dev = [(name, [snd for snd in sounds if not host_only(snd)]) for name, sounds in fams]
     count_v = ast.literal_eval(re.search(r"const COUNT_V = (\[[^\]]*\])", src).group(1))
     count_n = ast.literal_eval(re.search(r"COUNT_N = (\[[^\]]*\])", src).group(1))
     ncnt = int(re.search(r"NCNT = (\d+)", src).group(1))
@@ -80,19 +104,21 @@ def generate():
            "typedef struct { const char *name, *src; uint8_t type, eng; uint16_t trim; } ls_sound_t;   /* eng 1: src is a classic",
            " * engine's name; trim: the sound's own level, Q12 (4096 = 0 dB: LEVEL_DB) */",
            "typedef struct { const char *name; uint8_t n; ls_sound_t s[LS_SND_MAX]; } ls_family_t;",
-           "static const ls_family_t LS[LS_N] = {"]
-    for name, sounds in fams:
-        items = []
-        for snd in sounds:
-            t = trim_q12(lv.get(name, {}).get(snd[0].lstrip("#"), 0))
-            if snd[0].startswith("#"):
-                items.append(f"{{{c_str(snd[0][1:])}, {c_str(snd[0][1:])}, 0, 1, {t}}}")
-            elif len(snd) > 1 and snd[1].startswith("#"):          # [name, "#engine"]: a classic engine, named
-                items.append(f"{{{c_str(snd[0])}, {c_str(snd[1][1:])}, 0, 1, {t}}}")
-            else:
-                items.append(f"{{{c_str(snd[0])}, {c_str(snd[1])}, {int(snd[2])}, 0, {t}}}")
-        out.append(f"    {{{c_str(name)}, {len(sounds)}, {{" + ", ".join(items) + "}},")
-    out.append("};")
+           "#ifdef TX_APP",
+           "/* the device's link (tools/fm1_bench.py --app) and the host sim (the device's app: Makefile CFLAGS_FW):",
+           " * the HOST ONLY sounds (FAMILIES' third element -1: the player plays them, the device does not - their",
+           " * engine is out of the device build's registry, engines/tx_engines.c) are absent */",
+           "static const ls_family_t LS[LS_N] = {",
+           *fam_rows(fams_dev, lv),
+           "};",
+           "#else",
+           "/* the host tools' and the web emulator's build: every sound, HOST ONLY included (their registry holds the",
+           " * engine, so the device's UI paths play it) */",
+           "static const ls_family_t LS[LS_N] = {",
+           *fam_rows(fams, lv),
+           "};",
+           "#endif",
+           ""]
     out += ["/* each sound's key curve (KEY_DB, tools/snd_level.py; scape.c sc_kc_want): a gain in half dB at HOW MANY 1, 3, 6 x",
             " * HOW ACTIVE rare, middle, busy (bilinear between them) */",
             "static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {"]

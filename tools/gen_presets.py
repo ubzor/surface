@@ -87,8 +87,11 @@ def fx_row(d):
 
 
 def sounds():
-    """{family letter: [sound names]} from landscapes.h"""
+    """{family letter: [sound names]} from landscapes.h (the device's table, its first: the presets' fs byte is the
+    sound's index in it; a HOST ONLY sound is appended last in its family, so the other build's table indexes alike)"""
     t = LSH.read_text()
+    a = t.index("static const ls_family_t LS[LS_N] = {")
+    t = t[: t.index("};", a) + 2]
     out = {}
     for i, m in enumerate(re.finditer(r'^\s*\{"([^"]+)", \d+, \{(.*)\}\},\s*$', t, re.M)):
         out[FAM[i]] = re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+\}', m.group(2))

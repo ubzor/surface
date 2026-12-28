@@ -113,7 +113,8 @@ def sound_table():
     import re
     ls = open(os.path.join(ROOT, "firmware", "src", "landscapes.h")).read()
     fams = []
-    for m in re.finditer(r'\{"([^"]+)", (\d+), \{(.*?)\}\}\},?\n', ls[ls.index("LS[LS_N]"):ls.index("LS_KC")]):
+    # (the emulator's table, the last one: the page is built without TX_APP, so it offers the HOST ONLY sounds too)
+    for m in re.finditer(r'\{"([^"]+)", (\d+), \{(.*?)\}\}\},?\n', ls[ls.rindex("static const ls_family_t LS[LS_N] = {"):ls.index("LS_KC")]):
         snds = re.findall(r'\{"([^"]+)", "([^"]+)", \d+, (\d), \d+', m.group(3))
         fams.append((m.group(1), [(n, src, int(e)) for n, src, e in snds]))
     sc = open(os.path.join(ROOT, "firmware", "src", "sound_cards.h")).read()

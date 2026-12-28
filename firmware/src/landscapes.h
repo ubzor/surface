@@ -12,6 +12,10 @@
 typedef struct { const char *name, *src; uint8_t type, eng; uint16_t trim; } ls_sound_t;   /* eng 1: src is a classic
  * engine's name; trim: the sound's own level, Q12 (4096 = 0 dB: LEVEL_DB) */
 typedef struct { const char *name; uint8_t n; ls_sound_t s[LS_SND_MAX]; } ls_family_t;
+#ifdef TX_APP
+/* the device's link (tools/fm1_bench.py --app) and the host sim (the device's app: Makefile CFLAGS_FW):
+ * the HOST ONLY sounds (FAMILIES' third element -1: the player plays them, the device does not - their
+ * engine is out of the device build's registry, engines/tx_engines.c) are absent */
 static const ls_family_t LS[LS_N] = {
     {"Water", 10, {{"rain on water", "rain on water", 0, 0, 16306}, {"lake lapping", "water", 120, 0, 5786}, {"water drops", "water", 0, 0, 8173}, {"cave drips", "water", 16, 0, 1830}, {"eaves dripping", "water", 32, 0, 2584}, {"brook", "water", 48, 0, 3651}, {"bubbling spring", "water", 64, 0, 5157}, {"waterfall", "water", 80, 0, 3254}, {"waves on sand", "water", 96, 0, 4096}, {"waves on shingle", "water", 112, 0, 4596}}},
     {"Stones & sand", 10, {{"stones", "stone cloud", 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 1029}, {"gravel", "gravel", 0, 0, 2303}, {"marbles", "gravel", 96, 0, 10289}, {"sand", "sand", 0, 0, 3651}, {"singing dune", "sand", 96, 0, 5157}, {"minerals", "minerals", 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 2900}}},
@@ -25,6 +29,24 @@ static const ls_family_t LS[LS_N] = {
     {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
     {"Artificial", 1, {{"geiger counter", "geiger", 0, 1, 4096}}},
 };
+#else
+/* the host tools' and the web emulator's build: every sound, HOST ONLY included (their registry holds the
+ * engine, so the device's UI paths play it) */
+static const ls_family_t LS[LS_N] = {
+    {"Water", 10, {{"rain on water", "rain on water", 0, 0, 16306}, {"lake lapping", "water", 120, 0, 5786}, {"water drops", "water", 0, 0, 8173}, {"cave drips", "water", 16, 0, 1830}, {"eaves dripping", "water", 32, 0, 2584}, {"brook", "water", 48, 0, 3651}, {"bubbling spring", "water", 64, 0, 5157}, {"waterfall", "water", 80, 0, 3254}, {"waves on sand", "water", 96, 0, 4096}, {"waves on shingle", "water", 112, 0, 4596}}},
+    {"Stones & sand", 10, {{"stones", "stone cloud", 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 1029}, {"gravel", "gravel", 0, 0, 2303}, {"marbles", "gravel", 96, 0, 10289}, {"sand", "sand", 0, 0, 3651}, {"singing dune", "sand", 96, 0, 5157}, {"minerals", "minerals", 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 2900}}},
+    {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 817}, {"ice in a glass", "ice", 24, 0, 258}, {"frost tinkling", "ice", 40, 0, 516}, {"snow underfoot", "ice", 56, 0, 579}, {"lake ice", "ice", 72, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 2053}, {"glass pane", "glass", 0, 0, 1453}, {"bottles", "glass", 64, 0, 2303}, {"shards settling", "glass", 110, 0, 4596}}},
+    {"Fire", 10, {{"campfire", "fire", 0, 0, 325}, {"bonfire", "fire", 12, 0, 649}, {"fireplace", "fire", 20, 0, 516}, {"embers", "fire", 28, 0, 1154}, {"kindling", "fire", 36, 0, 410}, {"pine fire", "fire", 44, 0, 516}, {"leaves, paper", "fire", 52, 0, 516}, {"torch", "fire", 60, 0, 917}, {"flame", "fire", 96, 0, 1154}, {"sparks", "sparks", 0, 1, 5786}}},
+    {"Wood", 9, {{"spruce", "wood", 9, 0, 5786}, {"pine", "wood", 27, 0, 5157}, {"maple", "wood", 46, 0, 5786}, {"oak", "wood", 64, 0, 5786}, {"green branch", "wood", 82, 0, 4596}, {"tree trunk", "wood", 100, 0, 2584}, {"twigs underfoot", "wood", 118, 0, 1295}, {"rain stick", "rainstick", 0, 1, 2303}, {"crumpled paper", "crumple", 0, 1, 3254}}},
+    {"Wind", 11, {{"wind", "wind", 0, 0, 2584}, {"breeze in grass", "wind", 9, 0, 1830}, {"wind in pines", "wind", 16, 0, 2584}, {"leafy trees", "wind", 22, 0, 2303}, {"open moor", "wind", 28, 0, 2303}, {"sea wind", "wind", 35, 0, 2053}, {"ridge gale", "wind", 41, 0, 1631}, {"gusty autumn", "wind", 48, 0, 3254}, {"winter storm", "wind", 54, 0, 2053}, {"desert wind", "wind", 61, 0, 6492}, {"wind chimes", "chimes", 0, 1, 2303}}},
+    {"Storm", 12, {{"rain on water", "rain on water", 0, 0, 16306}, {"rain on a roof", "rain on water", 50, 0, 5786}, {"storm", "storm", 0, 1, 4096}, {"thunder", "thunder", 0, 1, 7284}, {"ridge gale", "wind", 41, 0, 1631}, {"winter storm", "wind", 54, 0, 2053}, {"hail on a roof", "rain on water", 103, 0, 8173}, {"hail on a car", "rain on water", 110, 0, 10289}, {"hail in leaves", "rain on water", 117, 0, 8173}, {"sleet on a window", "rain on water", 124, 0, 14533}, {"thunder sheet", "plate", 0, 1, 1154}, {"spring echo", "spring", 0, 1, 1631}}},
+    {"Insects", 11, {{"field cricket", "crickets", 10, 0, 9170}, {"tree cricket", "crickets", 53, 0, 4096}, {"mole cricket", "crickets", 74, 0, 3254}, {"cicada", "cicadas", 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 3254}, {"katydid", "katydids", 16, 0, 18296}, {"grasshopper", "katydids", 80, 0, 32536}, {"honeybee", "bees", 10, 0, 2584}, {"bumblebee", "bees", 53, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 1631}}},
+    {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 9170}, {"robin", "robin", 0, 0, 7284}, {"wren", "wren", 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 10289}, {"skylark", "skylark", 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 7284}}},
+    {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
+    {"Artificial", 3, {{"geiger counter", "geiger", 0, 1, 4096}, {"FM static", "fmstatic", 0, 1, 4096}, {"fluorescent lamp", "fluor", 0, 1, 4096}}},
+};
+#endif
+
 /* each sound's key curve (KEY_DB, tools/snd_level.py; scape.c sc_kc_want): a gain in half dB at HOW MANY 1, 3, 6 x
  * HOW ACTIVE rare, middle, busy (bilinear between them) */
 static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {
@@ -38,7 +60,7 @@ static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {
     {{-1, -7, -6, -1, -1, -10, -11, -11, -14}, {0, 0, 0, 0, 0, -1, -1, -2, -4}, {-1, 1, -3, 1, -3, -5, -3, -7, -10}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {-1, -1, 6, -1, -1, 3, 0, -1, 3}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, -5, 0, -1, -5, -3, -4, -7}, {1, 1, 0, -1, 0, 0, -1, -2, -2}, {4, 0, -11, 3, 0, -12, 2, 0, -12}, {6, 2, -15, 4, 2, -21, 3, 0, -14}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{0, 0, -4, 0, -7, -6, -2, -3, -5}, {-1, -1, -1, -1, -3, -1, -4, -5, -1}, {-1, -4, -3, -1, -1, -8, -1, -12, -12}, {-1, -2, -4, -1, -1, -5, -1, -3, -5}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {-2, -1, -4, -1, -1, -2, -1, -5, -5}, {0, 0, -1, 0, 0, 0, -4, -10, 0}, {0, -2, -4, 0, 0, -18, -7, -11, -22}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{1, 1, -3, 1, -6, -1, 0, -13, -1}, {1, 0, -1, 1, 1, -4, 1, -3, -4}, {1, 1, -11, 1, -10, -20, -8, -16, -29}, {0, 0, -3, 0, -12, -13, -9, -13, -20}, {12, 0, -4, 3, -6, -16, -8, -12, -20}, {0, 0, -3, 0, -1, -10, -2, -8, -10}, {-1, -2, -2, -1, -5, -5, -3, -5, -3}, {0, 0, -8, 0, -7, -21, -3, -16, -18}, {0, 0, -6, 0, -3, -17, -4, -9, -17}, {1, 1, -1, 1, 1, -7, 0, -9, -8}},
-    {{6, 0, -10, 1, -3, -5, 0, -4, -10}},
+    {{6, 0, -10, 1, -3, -5, 0, -4, -10}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
 };
 static const uint16_t LS_EXP2[64] = {   /* 2^(i / 64), Q15 */
     32768, 33125, 33486, 33850, 34219, 34591, 34968, 35349, 35734, 36123, 36516, 36914, 37316, 37722, 38133, 38548, 38968, 39392, 39821, 40255, 40693, 41136, 41584, 42037, 42495, 42958, 43425, 43898, 44376, 44859, 45348, 45842, 46341, 46846, 47356, 47871, 48393, 48920, 49452, 49991, 50535, 51085, 51642, 52204, 52773, 53347, 53928, 54515, 55109, 55709, 56316, 56929, 57549, 58176, 58809, 59449, 60097, 60751, 61413, 62081, 62757, 63441, 64132, 64830,

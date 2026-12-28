@@ -52,8 +52,10 @@ CHUNK = 100                                     # presets per host build (MIDI P
 
 
 def families():
-    """[(family name, [sound names])] from landscapes.h (LS order)"""
+    """[(family name, [sound names])] from landscapes.h (the host's table, its last: this tool's host binary is
+    built without TX_APP, so it plays the HOST ONLY sounds too)"""
     t = (ROOT / "firmware" / "src" / "landscapes.h").read_text()
+    t = t[t.rindex("static const ls_family_t LS[LS_N] = {"):]
     out = []
     for m in re.finditer(r'^\s*\{"([^"]+)", \d+, \{(.*)\}\},\s*$', t, re.M):
         out.append((m.group(1), re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+\}', m.group(2))))

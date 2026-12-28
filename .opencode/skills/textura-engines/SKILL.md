@@ -30,13 +30,13 @@ An engine is a physical model rendered from the keys as a cloud of events: integ
 1. **Physics first**: a private research note `.private/research/notes/<name>.md` with the model and the numbers measured from reference recordings (recordings never committed — numbers only; public files name the physics, not the notes).
 2. **A core, if needed**: a genuinely new physical mechanism goes into `engines/tx_core_<name>.h/.c` (header comment: the physics, the integer layout, ops/sample, all state in the struct). If an existing core covers the mechanism, compose it — do not write a second one.
 3. **The engine** `engines/tx_eng_<name>.c` following the skeleton (`references/anatomy.md`; clean examples: `tx_eng_drip.c`, `tx_eng_spring.c`, `tx_eng_test.c`).
-4. **Register it** in `engines/tx_engines.c` (the `extern` plus the array entry).
+4. **Register it** in `engines/tx_engines.c` (the `extern` plus the array entry). If the FM-1's flash is full (ask before assuming it is not), the engine is **host-only**: register it under `#ifndef TX_APP` (the device's link defines `TX_APP`, tools/fm1_bench.py --app; the host tools, the player and the web emulator do not) and mark its FAMILIES entry in `audition/app.js` with the third element -1 (`["name", "#engine", -1]` = HOST ONLY) — see "The web emulator" below.
 5. **`make tx-test`** — `check_engine` runs the new engine automatically. Its baseline line fails with "no baseline: make tx-baseline"; that is expected until the sound is approved.
-6. **Listen**: `make tx-render ENGINE=<name>` (WAVs in `build/wav/<name>-<scene>.wav`) and `make tx-player` (the browser player in `build/audition/`, served with `python3 -m http.server`; the engine appears in the selector automatically, sliders come from PARAMS). The user plays it and decides keep / tune / drop.
+6. **Listen**: `make tx-render ENGINE=<name>` (WAVs in `build/wav/<name>-<scene>.wav`) and `make tx-player` (the browser player in `build/audition/`, served with `python3 -m http.server`; the engine appears in the selector automatically, sliders come from PARAMS). A host-only engine is heard "on the device" in the web emulator too: `make fw-web` (below). The user plays it and decides keep / tune / drop.
 7. **After the sound is approved**: `make tx-baseline` records its standard-scene hashes.
 8. **CPU**: `make tx-bench` (worst case) and `make tx-budget`; `SCENE_MAX` must really be the worst case (all keys held, max density, the costliest settings).
 9. **Commit** one piece per commit; the message says what changed and what was tested (and what was not); run `tools/guard.sh` first. Never push `.private/`.
-10. **The FM-1 app stage** (once the engine is approved): the SOUND-page cards in `firmware/src/sound_cards.h` (at most 8 cards, names at most 8 chars), the family in `firmware/src/landscapes.h`, the presets, and a section in `docs/MANUAL.md` with a screenshot of its SOUND page (`docs/manual/img/eng-<name>.png`). Details in `references/checks.md`.
+10. **The FM-1 app stage** (once the engine is approved): the SOUND-page cards in `firmware/src/sound_cards.h` (at most 8 cards, names at most 8 chars), the family in `firmware/src/landscapes.h`, the presets, and a section in `docs/MANUAL.md` with a screenshot of its SOUND page (`docs/manual/img/eng-<name>.png`). Details in `references/checks.md`. A host-only engine does not take this stage (no cards, no device family, no presets): its "device" presence is the web emulator ("The web emulator" above).
 
 ## Editing an existing engine
 
@@ -45,6 +45,14 @@ An engine is a physical model rendered from the keys as a cloud of events: integ
 - The quiet sweep catches resonators that round-stall: every component that can hold energy needs an explicit path to exact zero (see the storm's INSIDE poles, `references/patterns.md`).
 - A parameter's help line and `SCENE_MAX` may need updating with the change.
 - The commit message says what was tested and what was not.
+
+## The web emulator (a host-only engine on the "device")
+
+The web emulator is the firmware itself (firmware/src/textura.c + the engines) compiled to WebAssembly with Emscripten (`make fw-web` -> `build/web/`), shown as the real device: the 240x240 screen, the 27 keys, the buttons, the encoders (web/app.js is only the panel around it). It is built **without** `TX_APP`, so its registry holds every engine and its `LS[]` table (`firmware/src/landscapes.h`, generated from `audition/app.js`'s FAMILIES) keeps every sound: the -1 (HOST ONLY) entries are in the `#else` (host/emulator) table but not in the device's `#ifdef TX_APP` one, so a host-only engine is reachable in the emulator's own UI exactly like a device sound (its landscape's sound browser, the dice, scenes) while the real device's build keeps no trace of it (no registry entry, no table row: its dice stream and its flash are bit-identical to the sound-less build). **Verify that claim**: `make fm1-app` after the wiring must give the same `textura-app.fwsc` sha256 as before the change. The first wiring failed this (fluor, 2026-12-28): `tools/fm1_bench.py --app` passed `-DTX_APP` to `engines/*.c` but not to the app's TU (`firmware/src/textura.c`), so the device image carried the sound's `LS[]` row after all (and the image's hash was the thing that showed it).
+
+So **after adding or changing an engine that the user should hear "on the device", rebuild the emulator** (`make fw-web`) — that is the code that has to be "added to the emulator": nothing else (the sound's FAMILIES entry with its -1 marker is the whole wiring). The server on port 8001 serves `build/web/` statically from disk per request: **no restart after a rebuild, just reload the page** (press **Start sound** again; the emulator page is http://localhost:8001). The host sim (`make fw-host` / `fw-test`) is the device's app, so it is built **with** `TX_APP` (Makefile CFLAGS_FW): a host sim that behaved like the emulator would roll host-only sounds in its dice and drift from the device's deterministic host scripts (tests/scripts/dice.txt).
+
+In the emulator the engine is played as the device plays it: pick its landscape (ALGORITHM), its sound (the sound browser, SEQ), start it (HOW MANY / HOW ACTIVE keys), and in **PLAY** mode the keys play its lane pitched. `make fw-web-check` (headless Chromium at desktop and phone width) is the CI check for the panel itself.
 
 ## Commands
 
@@ -58,6 +66,9 @@ An engine is a physical model rendered from the keys as a cloud of events: integ
 | `make tx-baseline` | rewrites `bench/baselines/renders.sha256` with the current renders |
 | `make tx-libcalls` | ARM assembly scan of engines/ for forbidden libcalls |
 | `make tx-calib` | builds Frodhes' pinned calibration target (host times scale to the FM-1 with +-30 %) |
+| `make fw-web` | the web emulator (the firmware in a browser) into `build/web/`; served on port 8001 — rebuild it after any engine change the user should hear "on the device" |
+| `make fw-web-check` | the emulator panel in headless Chromium (desktop and phone width) |
+| `make fw-landscapes` | rewrites `firmware/src/landscapes.h` from `audition/app.js` (FAMILIES: a sound's third element -1 = HOST ONLY, in the host/emulator table only); `make fw-test` keeps it in agreement |
 
 ## References (read when needed)
 

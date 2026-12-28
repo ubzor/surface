@@ -477,6 +477,9 @@ static void check_variation(const tx_engine_t *e)
         if (!strcmp(e->name, "test")) ok = 1;            /* the calibration tone: alike on purpose */
         if (!strcmp(e->name, "geiger")) ok = 1;          /* the counter's clicks: alike in character on purpose (the
                                                           * uniform clicker is the sound) — the events differ in time */
+        if (!strcmp(e->name, "fmstatic")) ok = 1;        /* the FM static: the hiss band is the same at every dial
+                                                          * place on purpose (the receiver's noise floor) — the notes
+                                                          * differ in level and crackle activity, the gate in time */
         if (sus)
             snprintf(msg, sizeof msg, "texture, 8 presses: corr %.2f / %.2f | level %.1f dB | brightness %.0f %% of %.0f Hz | pattern %.1f dB"
                      " | held 16 s: level %.1f dB, brightness %.0f %%", meanc, maxc, sl, 100 * rc, mc, shape, hl, 100 * hc);

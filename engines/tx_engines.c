@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Textura engine registry: every engine in the build (the player's selector and the bench list come from here).
- * The FM-1 app (TX_APP) keeps no "test": the calibration tone has no path on the device (no family, preset or UI
- * reaches it), and its ~2 KB of flash is the geiger counter's room (app.ld's XIP slot is fixed). */
+ * The FM-1 app (TX_APP) keeps no "test", no "fmstatic" and no "fluor": the calibration tone has no path on the
+ * device (no family, preset or UI reaches it), and the app's flash is full (app.ld's XIP slot is fixed; the FM
+ * static's ~2 KB and the fluorescent lamp's ~2 KB are the geiger counter's room's neighbours) — they stay
+ * host-only (player + bench) until the device gains room. */
 #include "tx_engine.h"
 
 #ifndef TX_APP
 extern const tx_engine_t tx_eng_test;
+extern const tx_engine_t tx_eng_fluor;   /* host-only: the FM-1's flash is full (app.ld's XIP slot) */
 #endif
 extern const tx_engine_t tx_eng_drip;
 extern const tx_engine_t tx_eng_candle;
@@ -43,6 +46,9 @@ extern const tx_engine_t tx_eng_wood;
 extern const tx_engine_t tx_eng_ice;
 extern const tx_engine_t tx_eng_source;
 extern const tx_engine_t tx_eng_geiger;
+#ifndef TX_APP
+extern const tx_engine_t tx_eng_fmstatic;   /* host-only: the FM-1's flash is full (app.ld's XIP slot) */
+#endif
 
 const tx_engine_t *const tx_engines[] = {
 #ifndef TX_APP
@@ -84,6 +90,10 @@ const tx_engine_t *const tx_engines[] = {
     &tx_eng_ice,
     &tx_eng_source,
     &tx_eng_geiger,
+#ifndef TX_APP
+    &tx_eng_fmstatic,
+    &tx_eng_fluor,
+#endif
     0,
 };
 

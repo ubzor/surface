@@ -179,7 +179,10 @@ tx-render: $(B)/txrender
 # tests/host.c, from Frodhes v0.9.5, unchanged); the engines link beside it as their own objects
 FW        := build/fw
 FW_DEPS   := $(wildcard firmware/src/*.c firmware/src/*.h firmware/gen/*.h firmware/hal/*.h) tests/host.c
-CFLAGS_FW := -O2 -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/src -Ifirmware/gen -Iengines
+# (TX_APP, as tools/fm1_bench.py --app's device link: the host sim is the device's app, so its registry keeps no
+# host-only engine (engines/tx_engines.c) and the UI offers no HOST ONLY sound (landscapes.h ls_have); the web
+# emulator, built without it, offers them all)
+CFLAGS_FW := -O2 -Wall -Wno-unused-function -DDINGHY_HOST -DTX_APP -DAPP_VER='"dev"' -Ifirmware/src -Ifirmware/gen -Iengines
 # the anti-aliased faces' alpha levels (make fw-fonts): 2 bits, 4 levels (4: Frodhes' 16)
 AA_BITS ?= 2
 
