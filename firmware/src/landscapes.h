@@ -27,7 +27,7 @@ static const ls_family_t LS[LS_N] = {
     {"Insects", 11, {{"field cricket", "crickets", 10, 0, 9170}, {"tree cricket", "crickets", 53, 0, 4096}, {"mole cricket", "crickets", 74, 0, 3254}, {"cicada", "cicadas", 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 3254}, {"katydid", "katydids", 16, 0, 18296}, {"grasshopper", "katydids", 80, 0, 32536}, {"honeybee", "bees", 10, 0, 2584}, {"bumblebee", "bees", 53, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 1631}}},
     {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 9170}, {"robin", "robin", 0, 0, 7284}, {"wren", "wren", 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 10289}, {"skylark", "skylark", 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 7284}}},
     {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
-    {"Artificial", 1, {{"geiger counter", "geiger", 0, 1, 4096}}},
+    {"Artificial", 3, {{"geiger counter", "geiger", 0, 1, 4096}, {"FM static", "fmstatic", 0, 1, 4096}, {"fluorescent lamp", "fluor", 0, 1, 4096}}},
 };
 #else
 /* the host tools' and the web emulator's build: every sound, HOST ONLY included (their registry holds the

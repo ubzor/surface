@@ -517,10 +517,11 @@ const FAMILIES = [
     "wood thrush", "reed warbler"].map(n => [n, n, 0])],
   ["Wild birds", ["chirper", "crow", "gull", "curlew", "oystercatcher", "cuckoo", "woodpecker", "wood pigeon", "nightjar",
     "bittern"].map(n => [n, n, 0])],
-  ["Artificial", [["geiger counter", "#geiger"], ["FM static", "#fmstatic", -1], ["fluorescent lamp", "#fluor", -1]]],
+  ["Artificial", [["geiger counter", "#geiger"], ["FM static", "#fmstatic"], ["fluorescent lamp", "#fluor"]]],
 ];
 // a classic engine's sound may carry a third element, -1 = HOST ONLY: the player plays it (its WASM build links every
-// engine), tools/gen_landscapes.py keeps it out of the firmware's landscapes (the FM-1's flash is full)
+// engine), tools/gen_landscapes.py keeps it out of the firmware's landscapes (its engine is out of the device
+// build's registry, engines/tx_engines.c under TX_APP)
 // each sound's own level, dB (a trim on its lane, before the pan; the FM-1's landscapes.h carries it too): its loudness
 // played alone on the firmware's host build (BS.1770 integrated), the median over the everyday keys (HOW MANY 1 .. 3 x
 // HOW ACTIVE rare .. middle), brought to -28 LUFS, but no further than its loudest 1 % of 50 ms peaks reaching -2 dBFS
@@ -895,8 +896,7 @@ const QUICK = {
   ice: { p: [["AMOUNT", 20, 127]], every: [30, 1.5] },
   geiger: { p: [["RATE", 20, 127]] }
 };   // geiger: a held engine (key 60 down while it runs); the steps move the count rate (~1.7 .. ~94 /s at
-     // C4 vel100). The host-only sound (FM static: FAMILIES' -1) keeps no activity map: the map is device
-     // data (LS_QUICK), and its parameters are set through the player's sliders
+     // C4 vel100). FM static keeps no activity map: its parameters are set through the player's sliders
 const quick = [0, 1, 2, 3].map(() => ({ step: 7, cur: {}, timer: 0 }));
 function engName(k) { return layers[k].eng >= 0 ? S(M._txw_name(layers[k].eng)) : ""; }
 function pidOf(k, name) {                             // a parameter id of layer k's engine, by name (-1: none)

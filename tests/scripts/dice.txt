@@ -28,7 +28,7 @@
 3500 expect state snd0 winter_storm
 3500 expect state snd1 stone_friction
 3500 expect state snd2 glass_pane
-3500 expect state snd3 geiger_counter
+3500 expect state snd3 FM_static
 3500 expect state pan0 64
 3500 expect state pan1 64
 3500 expect state cnt0 2
@@ -55,7 +55,7 @@
 4900 expect state snd0 winter_storm
 4900 expect state snd1 field_cricket
 4900 expect state snd2 glass_pane
-4900 expect state snd3 geiger_counter
+4900 expect state snd3 FM_static
 4900 expect state sel 2
 4900 expect state browser 2
 4900 expect state brkept field_cricket
