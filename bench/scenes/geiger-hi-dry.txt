@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# high intensity, cabinet OFF (TONE 0): dry clicks only
+0 param RATE 127
+0 param TONE 0
+0 on C4 100
+5000 off C4
+7000 end

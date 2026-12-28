@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# one key held at the fastest reference rate (high intensity) for 5 s, then released
+0 param RATE 127
+0 on C4 100
+5000 off C4
+7000 end
