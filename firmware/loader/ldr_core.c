@@ -9,7 +9,7 @@
  *   2. checks that the package's app area decrypts with THIS chip's key
  *      (taken from isd_config.ini in the device's own flash head), so a
  *      package for another key is refused before anything is erased;
- *   3. writes ONLY the app area [0x4000, 0x93000), sector by sector, skipping
+ *   3. writes ONLY the app area [0x4000, 0xF0000), sector by sector, skipping
  *      sectors that are already equal, and verifies each one; the flash head
  *      (SPL, isd_config) is never written;
  *   4. checks the CRC16 the package stores for flash.bin against everything it
@@ -38,9 +38,9 @@
 _Static_assert(LDR_APP_HI <= LDR_REC_LO && LDR_REC_HI <= 0xC0000u && LDR_APP_LO >= 0x4000u,
                "SMK loader windows must stay below BTIF / USRTRIM and above the head");
 #else
-#define LDR_APP_HI 0x93000u
-#define LDR_REC_LO 0x93000u                     /* update records live above the app ... */
-#define LDR_REC_HI 0xFC000u                     /* ... and below Felucca's globals */
+#define LDR_APP_HI 0xF0000u                     /* Textura's PRCT end (fm1pkg_make.py FLASH_SIZE): the code zone */
+#define LDR_REC_LO 0xF0000u                     /* update records live in Textura's data zone (store.h) ... */
+#define LDR_REC_HI 0xFF000u                     /* ... and below key_mac (never written, never erased) */
 #endif
 
 static int ldr_fread(uint32_t off, void *p, uint32_t n);

@@ -137,7 +137,7 @@ def measure_report(o, out):
         shutil.copy2(o / f, out / f"textura-app-{f}")
     g = lambda n: sec.get(n, 0)
     ram = g(".data") + g(".bss")
-    lim = ((".text", g(".text"), 0x8DFBC - g(".ram_text") - g(".data")), (".ram_text+.rtdata", g(".ram_text") + g(".rtdata"), 0x6000),
+    lim = ((".text", g(".text"), 0xEA000 - g(".ram_text") - g(".data")), (".ram_text+.rtdata", g(".ram_text") + g(".rtdata"), 0x6000),
            (".data+.bss+.pool", ram + g(".pool"), RAM_LEN), (".noinit", g(".noinit"), NOINIT_LEN))
     print("  measuring link (app.ld's regions made large):")
     for n, v, l in lim:
@@ -287,7 +287,7 @@ def main():
         ldp.write_text(ld.replace(HOT_MARK, "".join(f" *(.text.{n})" for n in hot)))
     if a.app:                                  # the measuring link's map: the same sections, room for all of them
         ld = (TREE / "firmware" / "app.ld").read_text()
-        big, k = re.subn(r"(XIP\s+\(rx\)\s*:\s*ORIGIN\s*=\s*0x02000120,\s*LENGTH\s*=\s*)0x8DFBC", r"\g<1>16M", ld)
+        big, k = re.subn(r"(XIP\s+\(rx\)\s*:\s*ORIGIN\s*=\s*0x02000120,\s*LENGTH\s*=\s*)0xEA000", r"\g<1>16M", ld)
         big, k2 = re.subn(r"RAM\s+\(rwx\)\s*:\s*ORIGIN\s*=\s*0x01C06000,\s*LENGTH\s*=\s*0x72F00",
                           "RAM    (rwx) : ORIGIN = 0x10000000, LENGTH = 16M", big)
         if (k, k2) != (1, 1):
@@ -311,7 +311,7 @@ def main():
              f"{cc} -c firmware/hal/fm1_isr.S -o o/fm1_isr.o",
              (f'{cc} {cf} {inc} -DFELUCCA_ID=\\"{a.id}\\" -DFELUCCA_USB_PID={USB_PID:#06x} -DAPP_VER=\\"{a.release or "dev"}\\" -DTX_APP '
               + "".join(f"-D{d} " for d in a.define) +
-              "-c firmware/src/textura.c -o o/textura.o"   # (TX_APP: the device's LS[] table, landscapes.h: no HOST ONLY sounds)
+              "-c firmware/src/textura.c -o o/textura.o"   # (TX_APP: the device's engine registry, tx_engines.c: no "test")
               if a.app else
               f'{cc} {cf} {inc} -DFM1_PROF_TICK -DFELUCCA_ID=\\"{a.id}\\" -DFELUCCA_USB_PID={USB_PID:#06x} -DAPP_VER=\\"bench\\" '
               + "".join(f"-D{d} " for d in a.define) +

@@ -80,16 +80,18 @@ _Static_assert(FL_DATA_HI <= FL_OTA_LO && FL_APP_HI <= FL_DATA_LO, "SMK: windows
 #define FL_HITS(off, n, lo, hi) ((uint32_t)(off) < (hi) &&                                  ((uint32_t)(off) >= (lo) || (uint32_t)(n) > (lo) - (uint32_t)(off)))
 #define FL_PROTECTED(off, n) (FL_HITS(off, n, 0u, FL_HEAD_HI) || FL_HITS(off, n, FL_CAL_LO, FL_CAL_HI) ||                               FL_HITS(off, n, FL_USRRES_LO, FL_USRRES_HI) || (uint32_t)(off) >= FL_KEYMAC_LO ||                               (uint32_t)(n) > FL_KEYMAC_LO - (uint32_t)(off))
 #define FL_GUARD(off, n) (FL_RANGE_OK(off, n) && !FL_PROTECTED(off, n))
-#else /* FM-1 */
-#define FL_PLAIN_LO     0x00093000u                /* plain XIP window from the FM-1 VM start */
-#define FL_DATA_LO      0x00097000u                /* Felucca main store */
-#define FL_DATA_HI      0x000E0000u
-#define FL_GLOB_LO      0x000FC000u                /* Felucca superblock / globals */
-#define FL_GLOB_HI      0x000FF000u
-#define FL_OTA_LO       0x000E0000u                /* M-UPGRADE loader staging, ota.c */
-#define FL_OTA_HI       0x000E5000u
-/* Felucca's own store (projects, user samples; settings); Dinghy's platform.c gives its own FL_RANGE_OK */
-#define FL_STORE_OK(off, n) (FL_IN(off, n, FL_DATA_LO, FL_DATA_HI) || FL_IN(off, n, FL_GLOB_LO, FL_GLOB_HI))
+#else /* FM-1 (Textura's exclusive layout, store.h) */
+/*   0x00000-0x03FFF  head (SPL, isd_config, chip key)           NEVER
+ *   0x04000-0xEFFFF  app area (the PRCT; it ends at 0xF0000)    update loader only
+ *   0xF0000-0xF4FFF  the update loader's staging + record       FL_OTA (ota.c)
+ *   0xF5000-0xFEFFF  the app's store: settings A / B, scenes    FL_DATA
+ *   0xFF000-0xFFFFF  key_mac                                    NEVER */
+#define FL_PLAIN_LO     0x000F0000u                /* plain XIP window from the data zone start (crt0.S fixes it at boot) */
+#define FL_DATA_LO      0x000F0000u                /* Textura's data zone (store.h) */
+#define FL_DATA_HI      0x000FF000u
+#define FL_OTA_LO       0x000F0000u                /* M-UPGRADE loader staging, ota.c */
+#define FL_OTA_HI       0x000F5000u
+#define FL_STORE_OK(off, n) FL_IN(off, n, FL_DATA_LO, FL_DATA_HI)
 /* Where the RAM driver may erase / program. The app build allows only its own
  * data regions; the update loader (firmware/loader) defines its own window. */
 #ifndef FL_RANGE_OK

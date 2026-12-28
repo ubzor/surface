@@ -29,7 +29,9 @@
  * driver also refuses every protected range on its own, FL_GUARD) */
 #define FL_RANGE_OK(off, n) FL_LDR_RANGE_OK(off, n)
 #else
-#define FL_RANGE_OK(off, n) (FL_IN(off, n, 0x4000u, 0x93000u) || FL_IN(off, n, 0x93000u, 0xFC000u))
+/* FM-1 (Textura's exclusive layout, store.h): the app area [0x4000, 0xF0000) and the data zone
+ * [0xF0000, 0xFF000) above it; never the head (the loader may not rewrite the SPL) or key_mac */
+#define FL_RANGE_OK(off, n) (FL_IN(off, n, 0x4000u, 0xFF000u))
 #endif
 #include "fm1_flash.h"
 #include "../src/libc.c"

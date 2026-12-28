@@ -306,11 +306,13 @@ static RAMFN int fl_resume_ram(uint32_t off, uint32_t len, uint8_t sus, uint32_t
 /* ---- XIP side (normal .text) ---- */
 
 /* Once at boot, before any XIP read of the data region: map the data area
- * as an unencrypted XIP window (as the SDK's IOCTL_SET_VM_INFO does). */
+ * as an unencrypted XIP window (as the SDK's IOCTL_SET_VM_INFO does). On the
+ * FM-1's app crt0.S does this in assembly before C runs (fl_inval needs the
+ * RAM driver loaded, which it is not yet); this is the C equivalent. */
 static void fl_plain_window_init(void)
 {
     SFCENC_CON &= (uint8_t)~2u;
-    SFCENC_UNENC_L = FL_XIP(FL_PLAIN_LO);         /* FM-1 0x0208F000 (0x93000); SMK 0x02099000 (0x9D000) */
+    SFCENC_UNENC_L = FL_XIP(FL_PLAIN_LO);         /* FM-1 0x020EC000 (0xF0000); SMK 0x02099000 (0x9D000) */
     SFCENC_UNENC_H = 0x07FFFFFFu;
     SFCENC_CON |= 2u;
     FL_CLI();

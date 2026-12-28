@@ -4,9 +4,10 @@
  * with the cut operation's sector or page left as it was, done, or half done (random bits), from every start: A
  * newer, B newer, nothing valid. After the cut the load gives the older record or the new one, never neither while
  * one was valid, the new one only once its header was programmed; the next save works. Also the sequence's 32-bit
- * wrap, a corrupted header / data / sequence, and Textura's FM-1 store map (store.h): the settings A / B and the scene
- * banks in 0xAE000..0xB9FFF, the update staging per unit, nothing else writable around them. (make fw-test; and with
- * -DFL_ALIGN_TEST: each slice right after a USB audio packet, the save's time with the stream open)
+ * wrap, a corrupted header / data / sequence, and Textura's FM-1 data zone (store.h): the settings A / B and the scene
+ * banks in 0xF5000..0xFEFFF, the update staging at 0xF0000..0xF4FFF, nothing else writable (key_mac out of reach).
+ * (make fw-test; and with -DFL_ALIGN_TEST: each slice right after a USB audio packet, the save's time with the stream
+ * open)
  * Build: cc -O1 -Wall -Wno-unused-function -Ifirmware/hal -o build/fw/set_ab_test tests/set_ab_test.c */
 #define FL_HOST_MODEL "../../tests/fl_host_model.h"
 #include "../firmware/src/store.h"
@@ -149,9 +150,9 @@ int main(void)
     for (i = 0; i < 8u * N; i++) R[i / N][i % N] = (uint8_t)(i * 131u + 7u + i / N);
     srand(1);
 
-    /* the store's map (store.h): two sectors, side by side, in V16's gap after Frodhes' staging */
-    check("settings A 0xAE000, B 0xAF000 (two sectors: a cut save keeps the older record)",
-          SETTINGS_AT == 0xAE000u && SETTINGS_B == 0xAF000u);
+    /* the store's map (store.h): two sectors, side by side, in the data zone at the chip's end */
+    check("settings A 0xF5000, B 0xF6000 (two sectors: a cut save keeps the older record)",
+          SETTINGS_AT == 0xF5000u && SETTINGS_B == 0xF6000u);
 
     /* a power cut at every call of a save, every start, three ways of leaving the cut operation */
     for (st = 0; st < 3; st++) {
@@ -237,23 +238,22 @@ int main(void)
         check("then a save loads", load_is() == 1);
     }
 
-    /* the allow-list (store.h FL_RANGE_OK, the RAM driver's FL_GUARD): the store and the two stagings, nothing else */
+    /* the allow-list (store.h FL_RANGE_OK, the RAM driver's FL_GUARD): the data zone, nothing else */
     {
-        static const uint32_t OK[] = {0xA9000u, 0xAD000u, 0xAE000u, 0xAF000u, 0xB0000u, 0xB3000u, 0xB4000u, 0xB7000u,
-                                      0xE0000u, 0xE4000u};
-        static const uint32_t NO[] = {0x93000u, 0x97000u, 0x9E000u, 0xA8000u, 0xB8000u, 0xB9000u, 0xBA000u, 0xDA000u,
-                                      0xDF000u, 0xE5000u, 0xEC000u, 0xFC000u, 0xFD000u, 0xFE000u};
+        static const uint32_t OK[] = {0xF0000u, 0xF4000u, 0xF5000u, 0xF6000u, 0xF7000u, 0xFA000u, 0xFB000u, 0xFE000u};
+        static const uint32_t NO[] = {0x93000u, 0xA9000u, 0xAE000u, 0xB9000u, 0xE0000u, 0xE4000u, 0xFF000u};
         uint32_t took;
         reboot();
         for (i = 0; i < sizeof OK / sizeof OK[0]; i++) {
-            snprintf(msg, sizeof msg, "0x%05X writable (the store, a staging)", OK[i]);
+            snprintf(msg, sizeof msg, "0x%05X writable (the staging, the settings, the scenes)", OK[i]);
             check(msg, FL_GUARD(OK[i], 0x1000u));
         }
         for (i = 0; i < sizeof NO / sizeof NO[0]; i++) {
-            snprintf(msg, sizeof msg, "0x%05X refused (V15's VM start, the old places, the spare, V16's regions, Frodhes' store)", NO[i]);
+            snprintf(msg, sizeof msg, "0x%05X refused (the code zone, the old store's place, key_mac)", NO[i]);
             check(msg, !FL_GUARD(NO[i], 0x1000u) && fl_erase4k(NO[i], &took) == -1 && !M.busy);
         }
-        check("the scene banks: 0xB0000, 8 sectors", SCENES_AT == 0xB0000u && SCENES_SECT == 8u);
+        check("the scene banks: 0xF7000, 8 sectors", SCENES_AT == 0xF7000u && SCENES_SECT == 8u);
+        check("the staging: 0xF0000, 5 sectors before the settings", TX_OTA == 0xF0000u && TX_OTA + 0x5000u == SETTINGS_AT);
         check("the store's magic: TXST", STORE_MAGIC == 0x54535854u);
     }
 

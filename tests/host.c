@@ -131,10 +131,10 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 
 /* Every erase and write the firmware makes (the settings here, the preset bank in presets.c, the pattern in seq.c)
  * goes through host_fl_check first: the place must pass the firmware's own allow-list (FL_GUARD: store.h with
- * frodhes_store.h's APP_FL_RANGE, hal/fm1_flash_map.h) and lie in the board's store (the SMK-37: FL_DATA, the VM;
- * the FM-1: FL_DATA or the globals sector), else a FAIL line, the call fails as on the device, and the run fails.
- * So every script checks the flash safety of a board we cannot try (BOARD=smk37); FRODHES_FLASHLOG=1 prints every
- * call. */
+ * frodhes_store.h's APP_FL_RANGE, hal/fm1_flash_map.h) and lie in the board's store window (the SMK-37: FL_DATA,
+ * the VM; the FM-1: FL_DATA, Textura's data zone at the chip's end - store.h), else a FAIL line, the call fails as
+ * on the device, and the run fails. So every script checks the flash safety of a board we cannot try
+ * (BOARD=smk37); FRODHES_FLASHLOG=1 prints every call. */
 #define HOST_FL_CHECK 1
 #include "store.h"
 _Static_assert(FL_JEDEC_OK(0x856014u) && FL_JEDEC_OK(0xB36014u) && !FL_JEDEC_OK(0u) && !FL_JEDEC_OK(0xFFFFFFu),
@@ -142,11 +142,7 @@ _Static_assert(FL_JEDEC_OK(0x856014u) && FL_JEDEC_OK(0xB36014u) && !FL_JEDEC_OK(
 static uint32_t host_fails, host_fl_calls;
 static int host_fl_check(const char *what, uint32_t at, uint32_t n)
 {
-#if BOARD_SMK37
     int in_store = FL_IN(at, n, FL_DATA_LO, FL_DATA_HI);
-#else
-    int in_store = FL_IN(at, n, FL_DATA_LO, FL_DATA_HI) || FL_IN(at, n, FL_GLOB_LO, FL_GLOB_HI);
-#endif
     host_fl_calls++;
     if (!FL_GUARD(at, n) || !in_store) {
         printf("%6u ms  FAIL flash %s 0x%05X + %u: %s\n", fm1_ms, what, at, n,
