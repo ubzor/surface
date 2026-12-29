@@ -15,47 +15,68 @@
  *            the tube follows the change (its mean gap rescales), so a held lane's counter answers the
  *            knob (the FM-1's white keys, through the landscape's quick map) as it is turned.
  *   click    each recorded count fires the counter's clicker: the armature's strike (a short bipolar
- *            transient peaking at ~3.4 kHz, zero DC — the "snap") plus the body it excites — the
- *            clicker's ~2.7 kHz ring (decaying in ~3 ms) and the counter's ~420 Hz cabinet mode
- *            (decaying in ~30 ms), the modes measured from a reference counter. The cabinet is one shared
- *            oscillator every strike kicks at its own sample (the SVF resonator, unity peak gain, cannot be
- *            driven audibly by a broadband strike; kicking it at the block's start would make the low mode
- *            ring up to a block before the click — a pre-echo); at high rates its energy saturates and the
- *            cabinet rings on. The pulse-height statistics are +-SCATTER across clicks; TONE 0 = the dry
- *            electronics tick alone, up to the full clack at 127.
+ *            transient peaking at ~3.4 kHz, zero DC — the "snap"; its length wanders +-1 sample across
+ *            clicks, so the snap's pitch +-~8 %) over a short broadband onset (the CLICK-shape transient at
+ *            ~-14.5 dB: the sampled click's attack is a noise burst, not one tone), and on ~8 % of the
+ *            strikes the armature's mechanical bounce ~2 ms later (-18 dB). Plus the body it excites — the
+ *            clicker's ~2.7 kHz ring (decaying in ~3 ms) and a close ~2.35 kHz overtone decaying slower (~5 ms,
+ *            quiet: at dense rates its tail would be the bed, not the click), and the counter's ~420 Hz
+ *            cabinet mode (decaying in ~30 ms), the modes measured from a reference counter. The cabinet is
+ *            one shared oscillator every strike kicks at its own sample (the SVF resonator, unity peak gain,
+ *            cannot be driven audibly by a broadband strike; kicking it at the block's start would make the
+ *            low mode ring up to a block before the click — a pre-echo); the block's kicks wait in a small
+ *            queue, each on its strike's own sample (a lumped per-block kick pumped the low end at dense
+ *            rates); at high rates its energy saturates and the cabinet rings on. The pulse-height
+ *            statistics are +-SCATTER across clicks' level; TONE 0 = the dry electronics tick alone, up to
+ *            the full clack at 127.
  *   drift    an unsealed source does not sit still: DRIFT lets the count rate wander on a slow
  *            mean-reverting walk (the knob's range, ~12 s time constant).
- *   flicker  above the RATE knob's middle the source drifts in and out of the window on a ~100 ms scale,
- *            like the reference counter's high-activity crackle: the dense phase (the rate as is, ~140 ms
- *            mean) and the lull (the rate down to x1/64 at full RATE: near-silent gaps, ~70 ms mean).
+ *   flicker  above the RATE knob's middle each source drifts in and out of the window on a ~100 ms scale,
+ *            on its own (several sources lull out of step — one source drifting, never the whole counter
+ *            muting), like the reference counter's high-activity crackle: the dense phase (the rate as is,
+ *            ~140 ms mean) and the lull (the rate down to x1/64 at full RATE: near-silent gaps, ~70 ms mean).
  *            Below the middle the source sits steady (the low-intensity click is unchanged). A press
  *            places the source in the window (the dense phase from there).
  * Release removes the source: the counting stops at once (a Geiger counter has no tail). Idle is exact
  * digital zero (the counter is off).
  * Integers only: the Poisson draws are -log2(u) (one table lookup) times the mean gap (64-bit, per
- * event); per sample just the pulse bank and, when TONE is up, the body's resonator. ~2.5 KB of state. */
+ * event); per sample just the pulse bank and, when TONE is up, the body's two resonators. ~2.6 KB of state. */
 #include "tx_engine.h"
 #include "tx_core_cloud.h"
 #include "tx_core_trim.h"
-#include "tx_core_noise.h"
+#include "tx_core_noise.h"      /* the SVF body resonators (the noise core's file) */
 #include "tx_core_pulse.h"
 
-#define OUT_TRIM 17900              /* output gain, Q12 (+12.8 dB): hold (C4 held at the defaults) peak -13.4 dBFS
-                                     * (RMS -43.3 over the file) at LEVEL 100; the tap's peak -13.4, the max scene -3.6
-                                     * (under the limiter's -2 dBFS target) */
+#define OUT_TRIM 17900              /* output gain, Q12 (+12.8 dB): hold (C4 held at the defaults) peak -12.4 dBFS at
+                                     * LEVEL 100; the tap's peak -12.8, the max scene -4.7 (seed 1; the worst of 8 seeds
+                                     * is -2.3: under the limiter's -2 dBFS target) */
 
 #define CLICK_L2 (10 << 16)         /* a click's amplitude: 2^10 Q15; the strike (NWAVE's full-scale cycle) and the
                                      * ring it excites stay under OUT_TRIM's headroom (the max scene stays in the green) */
 #define CLICK_DUR 13u               /* the strike's length, samples: one NWAVE cycle at fs / 13 (~3.4 kHz) — the
                                      * reference click's bipolar onset (zero DC; its "snap" sits over the ~2.7 kHz ring) */
+#define CLICK_DUR_SPREAD 3u         /* the strike's length +-1 sample across clicks (12 .. 14): the snap's pitch
+                                      * wanders +-~8 % (the pulse-height statistics vary the pulse, not just its height) */
+#define ATK_DUR 12u                 /* the broadband onset's length, samples (~0.27 ms): the CLICK-shape transient
+                                      * under the strike (the sampled click's attack is a short noise burst); at dense
+                                      * rates a longer onset overlaps into a continuous carpet (rustle, not crackle) */
+#define ATK_MIX_NUM 6u              /* the onset under the strike: x 6 / 32 (~-14.5 dB) */
+#define CHATTER_Q16 5243u           /* the mechanical bounce's probability: ~8 % of strikes (5243 / 65536) */
+#define BOUNCE_OFF_MS 2u            /* the bounce lands ~2 ms after the strike (the armature's rebound) */
+#define CH_Q 8u                     /* the cabinet's pending kicks per block, each on its strike's own sample */
 #define NSRC 8u                     /* sources in the tube at once */
 #define TONE_HZ 2663u               /* the clicker's body resonance (the reference click's dominant mode) */
 #define TONE_Q 10u                  /* the ring decays to -20 dB in ~3 ms */
+#define TONE2_HZ 2350u              /* the second body mode: close to the ring, but decaying ~3x slower (the
+                                      * reference click is a pair of near modes with unlike decay, not one tone) */
+#define TONE2_Q 16u                 /* the overtone's -20 dB in ~5 ms: at dense rates a slower decay persists between
+                                      * the clicks as a band-limited bed (a foamy noise floor at ~2.35 kHz) */
 #define CH_INC 40893884u            /* the cabinet oscillator's phase increment per sample (2^32 = full cycle, 420 Hz) */
 #define CH_DECAY16 65422u           /* e^(-1/573) Q16: the cabinet's ~13 ms time constant (-20 dB in ~30 ms, the reference) */
-#define CH_MAX (1 << 15)            /* the cabinet's saturation (Q23): one strike's kick (a << 5) saturates it, so the
+#define CH_MAX (1 << 14)            /* the cabinet's saturation (Q23): one strike's kick (a << 5) saturates it, so the
                                       * body is the reference's (the crackle carries ~8 % of its energy in 250 .. 500 Hz);
-                                      * at high rates the strikes' energy sums into it up to the cap, the cabinet rings on */
+                                      * at high rates the strikes' energy pins it at the cap (a constant 420 Hz bed that
+                                      * eats the clicks' contrast), so the cap stays 6 dB under a single strike's kick */
 #define FLICK_ON_MS 140u           /* the flicker's dense phase, mean length (ms): the source in the window */
 #define FLICK_OFF_MS 70u           /* the flicker's lull, mean length (ms): the source out of the window */
 #define FLICK_DEPTH_OCT 6u         /* the lull's depth at full RATE: the count rate x1/64 (near-silent gaps) */
@@ -71,19 +92,23 @@ static const tx_param_t PARAMS[NP] = {
 };
 
 typedef struct {
-    uint32_t next;      /* absolute sample time of the next candidate count (wraps at 2^32) */
-    uint32_t mean;      /* mean gap between candidates, samples */
-    uint8_t note, held;
+    uint32_t next;         /* absolute sample time of the next candidate count (wraps at 2^32) */
+    uint32_t mean;         /* mean gap between candidates, samples */
+    uint32_t flick_left;   /* samples left in this source's window phase (it wanders in and out of the window on
+                            * its own, out of step with the other sources) */
+    uint8_t note, held, flick_on;   /* flick_on = 1: this source in the window (the dense phase) */
     uint8_t pad;
 } geig_src_t;
 
 typedef struct {
-    tx_pulses_t clicks;         /* the click voices (8 slots; never over the PARTICLES limit, so no steals) */
+    tx_pulses_t clicks;         /* the click voices (8 slots): strikes count against PARTICLES; the tails (the
+                                 * onset, the bounce) ride along and are stolen when the bank is full */
     tx_svf_t body;              /* the counter's body: the ~2.7 kHz ring (TONE) */
+    tx_svf_t body2;             /* the close ~2.35 kHz overtone, slower decay (the reference click's near mode) */
     tx_dcblock_t hp;            /* the sum passes a DC blocker before the mix (the strike is one-sided) */
     geig_src_t src[NSRC];
     tx_rng_t rng_p;             /* the Poisson draws (the gap times) */
-    tx_rng_t rng_s;             /* the clicks' character (the scatter) */
+    tx_rng_t rng_s;             /* the clicks' character (the scatter, the lengths, the bounce) */
     tx_rng_t rng_d;             /* the DRIFT walk */
     tx_rng_t rng_f;             /* the flicker's phase lengths */
     int32_t buf[TX_BLOCK];      /* this instance's sum, before the DC blocker */
@@ -91,19 +116,24 @@ typedef struct {
     uint32_t now;               /* the sample clock (wraps; compared by unsigned difference) */
     uint32_t dead_until;        /* the tube's dead window ends here (absolute sample time) */
     uint32_t rate_base_q8;      /* RATE: the reference source's rate, Q8 events/s */
-    uint32_t flick_left;        /* samples left in the current flicker phase */
     int32_t flick_gap_l2;       /* the lull's depth, log2 Q16 (mean-gap multiplier when out; follows RATE; 0 = steady) */
     uint32_t tau;               /* DEAD: samples of dead time (0 = off) */
     int32_t tone_wet;           /* Q15: the body's resonance gain (0 = the dry strike alone) */
     int32_t body_f, body_q;     /* the body's coefficients (Q14) */
+    int32_t body2_f, body2_q;   /* the overtone's coefficients (Q14) */
     uint32_t ch_phase;          /* the cabinet oscillator's phase (2^32 = full cycle) */
     int32_t ch_amp;             /* the cabinet's amplitude (Q23; decays on its own) */
-    int32_t ch_kick;            /* the kicks waiting for their strike's sample (Q23; same-block strikes sum) */
-    uint16_t ch_wait;           /* the first waiting strike's sample in the block, +1 (0 = none) */
+    int32_t ch_q_kick[CH_Q];    /* the kicks waiting for their strike's sample (Q23) */
+    uint16_t ch_q_off[CH_Q];    /* each waiting kick's strike's sample in the block, +1 (0 = empty) */
+    uint8_t ch_q_n;             /* the pending kicks */
+    uint32_t str_end[8];        /* the launched strikes' end times (absolute samples): PARTICLES counts the
+                                  * strikes sounding at once — the tails (the onset, the bounce) ride the bank
+                                  * for free, stolen when the bank is full (their loss is inaudible) */
+    uint8_t str_i;              /* the next str_end slot (round-robin) */
     int32_t scatter_q16;        /* the scatter's range, log2 Q16 (0 .. +-1 octave) */
     int32_t drift_w, drift_max, drift_step;   /* the DRIFT walk now and its range, log2 Q16 */
     int32_t level;              /* Q15 */
-    uint8_t p[NP], limit, quiet, em_rr, koff, flick_on;   /* flick_on = 1: the dense phase (the source in the window) */
+    uint8_t p[NP], limit, quiet, em_rr, koff;
     uint16_t last_events, last_dropped;
     uint32_t total;             /* counts recorded since init */
     uint32_t lost, denied;      /* candidates lost to the dead time; clicks denied by the limit (since init) */
@@ -128,45 +158,68 @@ static void drift_block(geiger_t *s)
     s->drift_w = x;
 }
 
-/* FLICKER: the source's position in the window wanders on a ~100 ms scale (the reference counter's
- * high-activity crackle: dense phases and near-silent lulls). Dense phase: the count rate as is. Lull:
- * the mean gap x 2^(flick_gap_l2 / 2^16) (x64 at full RATE: the source out of the window). The phase
- * lengths are exponential draws; on every phase change each held source re-draws its pending candidate
- * at the new phase's rate (a lull-drawn gap would otherwise linger into the next dense phase). */
+/* FLICKER: each source's position in the window wanders on a ~100 ms scale, on its own (the reference
+ * counter's high-activity crackle: dense phases and near-silent lulls). Dense phase: the count rate as is.
+ * Lull: the mean gap x 2^(flick_gap_l2 / 2^16) (x64 at full RATE: the source out of the window). The phase
+ * lengths are exponential draws; on a phase change the source re-draws its pending candidate at the new
+ * phase's rate (a lull-drawn gap would otherwise linger into the next dense phase). The phases are
+ * independent across sources: several sources lull out of step, never the whole counter at once (a shared
+ * phase sounded like a gate on dense chords). */
 static void flick_block(geiger_t *s, unsigned n)
 {
     unsigned i;
-    if (s->flick_left >= n) { s->flick_left -= n; return; }
-    s->flick_on = (uint8_t)!s->flick_on;
-    {
-        uint32_t mean = (s->flick_on ? FLICK_ON_MS : FLICK_OFF_MS) * TX_FS / 1000u;   /* samples */
-        uint32_t ln = (tx_neglog2_q12(tx_rand(&s->rng_f)) * TX_LN2_Q12) >> 12;        /* -ln u, Q12 */
-        s->flick_left = (uint32_t)(((uint64_t)ln * mean) >> 12) + 1u;
-    }
-    if (!s->flick_gap_l2) return;                     /* depth 0: both phases alike (the source sits steady) */
     for (i = 0; i < NSRC; i++) {
         geig_src_t *e = &s->src[i];
         if (!e->held) continue;
-        e->next = s->now + geig_exp(s, s->flick_on ? e->mean
+        if (e->flick_left >= n) { e->flick_left -= n; continue; }
+        e->flick_on = (uint8_t)!e->flick_on;
+        {
+            uint32_t mean = (e->flick_on ? FLICK_ON_MS : FLICK_OFF_MS) * TX_FS / 1000u;   /* samples */
+            uint32_t ln = (tx_neglog2_q12(tx_rand(&s->rng_f)) * TX_LN2_Q12) >> 12;        /* -ln u, Q12 */
+            e->flick_left = (uint32_t)(((uint64_t)ln * mean) >> 12) + 1u;
+        }
+        if (!s->flick_gap_l2) continue;                   /* depth 0: both phases alike (the source sits steady) */
+        e->next = s->now + geig_exp(s, e->flick_on ? e->mean
                           : (uint32_t)(((uint64_t)e->mean * tx_exp2((16 << 16) + s->flick_gap_l2)) >> 16));
     }
 }
 
-/* one recorded count -> a click voice (or denied when every voice is already sounding) */
+/* one recorded count -> a click voice (or denied when PARTICLES strikes are already sounding): the strike
+ * (a bipolar NWAVE cycle, its length +-1 sample across clicks: the snap's pitch wanders +-~8 %) over the
+ * broadband onset (the CLICK-shape transient at ~-14.5 dB), and on ~8 % of the strikes the armature's
+ * mechanical bounce ~2 ms later (-18 dB). The strike counts against PARTICLES while it sounds; the onset
+ * and the bounce ride the pulse bank for free (when the bank is full the core steals the oldest pulse —
+ * an onset's or a bounce's tail: inaudible; a denied strike would be a hole in the crackle). The strike's
+ * cabinet kick waits in the queue for its strike's own sample (never before it, no low pre-echo; the
+ * block's kicks land on their own samples, not lumped at the first strike's) */
 static void fire_click(geiger_t *s, uint32_t off)
 {
-    int32_t amp_l2, a;
-    if (tx_pulses_active(&s->clicks) >= s->limit) { s->denied++; return; }   /* PARTICLES: voices at once */
+    int32_t amp_l2, a, a_atk;
+    uint32_t dur, t;
+    unsigned k, sounding = 0;
     amp_l2 = CLICK_L2 + (int32_t)(((int64_t)s->scatter_q16 * tx_rand_s15(&s->rng_s)) >> 15);
     if (amp_l2 > (15 << 16)) amp_l2 = 15 << 16;
     a = (int32_t)(((uint64_t)tx_exp2(amp_l2) * (uint32_t)s->level) >> 15);   /* per event: 64-bit product */
     if (!a) return;
-    tx_pulse_start(&s->clicks, TX_PULSE_SHAPE_NWAVE, CLICK_DUR, a, off);     /* the strike: a bipolar ~3.4 kHz cycle */
-    if (s->tone_wet) {                       /* the cabinet: the strike kicks it at its own sample (never before
-                                               * it, no low pre-echo); its energy saturates at CH_MAX */
-        if (s->ch_wait) s->ch_kick += (a << 5);           /* a second strike in the same block: the energy sums
-                                                             * at the first's time */
-        else { s->ch_kick = (a << 5); s->ch_wait = (uint16_t)(off + 1u); }
+    dur = CLICK_DUR + tx_rand_below(&s->rng_s, CLICK_DUR_SPREAD) - 1u;       /* the snap's pitch wanders +-~8 % */
+    t = s->now + off;
+    for (k = 0; k < 8u; k++) if (s->str_end[k] > t) sounding++;             /* PARTICLES: strikes at once */
+    if (sounding >= s->limit) { s->denied++; return; }
+    s->str_end[s->str_i] = t + dur;
+    if (++s->str_i == 8u) s->str_i = 0;
+    tx_pulse_start(&s->clicks, TX_PULSE_SHAPE_NWAVE, dur, a, off);           /* the strike: a bipolar ~3.4 kHz cycle */
+    a_atk = (a * ATK_MIX_NUM) >> 5;                                          /* the onset: ~-14.5 dB under the strike */
+    if (a_atk) tx_pulse_start(&s->clicks, TX_PULSE_SHAPE_CLICK, ATK_DUR, a_atk, off);
+    if ((int32_t)(tx_rand(&s->rng_s) >> 16) < (int32_t)CHATTER_Q16)          /* the mechanical bounce */
+        tx_pulse_start(&s->clicks, TX_PULSE_SHAPE_NWAVE, dur, (a * 4) >> 5,
+                       (uint32_t)off + (BOUNCE_OFF_MS * TX_FS) / 1000u);
+    if (s->tone_wet) {                           /* the cabinet: each strike's kick waits for its own sample */
+        if (s->ch_q_n < CH_Q) {
+            s->ch_q_off[s->ch_q_n] = (uint16_t)(off + 1u);
+            s->ch_q_kick[s->ch_q_n] = (int32_t)(a << 5);
+            s->ch_q_n++;
+        } else
+            s->ch_q_kick[CH_Q - 1u] += (int32_t)(a << 5);   /* the queue full: the last entry's time (a corner) */
     }
     s->total++;
     s->last_events++;
@@ -214,12 +267,12 @@ static void geiger_init(void *st, uint32_t seed)
     tx_rng_seed(&s->rng_f, seed ^ 0x4F155Eu);
     s->body_f = tx_svf_coef(TONE_HZ);
     s->body_q = 16384 / TONE_Q;                           /* 1 / Q, Q14 */
+    s->body2_f = tx_svf_coef(TONE2_HZ);
+    s->body2_q = 16384 / TONE2_Q;
     for (i = 0; i < NP; i++) set_param(s, i, PARAMS[i].def);
     s->level = tx_level_q15(100);
     s->limit = NSRC;
     s->quiet = 1;
-    s->flick_on = 1u;                                       /* the dense phase (the source in the window) */
-    s->flick_left = FLICK_ON_MS * TX_FS / 1000u;
 }
 
 static void geiger_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
@@ -250,12 +303,12 @@ static void geiger_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
     /* the first count waits the honest exponential time (mean 1 / R) */
     e->next = s->now + s->koff + geig_exp(s, e->mean);
     s->koff = 0;
-    /* the source is placed in the window: the dense phase from here (a press always answers) */
-    s->flick_on = 1u;
+    /* this source is placed in the window: the dense phase from here (a press always answers) */
+    e->flick_on = 1u;
     {
         uint32_t mean = FLICK_ON_MS * TX_FS / 1000u;
         uint32_t ln = (tx_neglog2_q12(tx_rand(&s->rng_f)) * TX_LN2_Q12) >> 12;   /* -ln u, Q12 */
-        s->flick_left = (uint32_t)(((uint64_t)ln * mean) >> 12) + 1u;
+        e->flick_left = (uint32_t)(((uint64_t)ln * mean) >> 12) + 1u;
     }
 }
 
@@ -291,37 +344,55 @@ TX_AUDIO_CODE static void geiger_render(void *st, int32_t *mix, unsigned n)
         if (!e->held) continue;
         if (e->next < s->now) e->next = s->now;              /* (the guard ran out once: re-anchor, never lose a source) */
         mean = (uint32_t)(((uint64_t)e->mean *
-                           tx_exp2((16 << 16) - s->drift_w + (s->flick_on ? 0 : s->flick_gap_l2))) >> 16);   /* x the wander, x the lull */
+                           tx_exp2((16 << 16) - s->drift_w + (e->flick_on ? 0 : s->flick_gap_l2))) >> 16);   /* x the wander, x the lull */
         if (!mean) mean = 1;
         while ((e->next - s->now) < n && guard++ < 32u) {
             uint32_t t = e->next - s->now;
-            if (e->next < s->dead_until) s->lost++;                  /* inside the dead window: lost */
-            else { fire_click(s, t); s->dead_until = e->next + s->tau; }
+            if (s->tau && e->next < s->dead_until) s->lost++;   /* inside the dead window: lost (no dead time: nothing lost) */
+            else { fire_click(s, t);
+                   if (e->next + s->tau > s->dead_until) s->dead_until = e->next + s->tau; }   /* the latest window end
+                                                                                                  * (max, not overwrite: the
+                                                                                                  * sources are processed in index
+                                                                                                  * order, not time order) */
             e->next += geig_exp(s, mean) + 1u;                       /* (+1: a zero gap would not advance) */
         }
     }
     s->now += n;
 
-    /* the clicks: the strike (a bipolar ~3.4 kHz cycle — always present: the "snap", zero DC) plus the body it
-     * excites — the ~2.7 kHz ring (TONE), driven by the full strike */
+    /* the clicks: the strike (a bipolar ~3.4 kHz cycle, its length +-1 sample across clicks) over the broadband
+     * onset, plus the body it excites — the ~2.7 kHz ring (TONE) and the close ~2.35 kHz overtone (slower decay),
+     * both driven by the full strike sum */
     for (j = 0; j < n; j++) s->dry[j] = 0;                          /* the bank adds: the last click would otherwise linger */
     tx_pulses_add(&s->clicks, s->dry, n);
     for (j = 0; j < n; j++) buf[j] = s->dry[j];                     /* the strike itself (the snap, always) */
     if (s->tone_wet) {
         int32_t wet = s->tone_wet >> 3;                              /* Q11 output gain: the ~2.7 kHz ring (up to +6 dB;
-                                                                           * the strike's own ~3.4 kHz snap must stay the loudest part) */
+                                                                            * the strike's own ~3.4 kHz snap must stay the loudest part) */
+        int32_t wet2 = s->tone_wet >> 5;                             /* the overtone at -12 dB under the ring (quiet: at
+                                                                             * dense rates its tail is the bed, not the click) */
         tx_svf_bank_add(&s->body, &s->body_f, s->body_q, &wet, 1, s->dry, buf, n);
-    } else if (!tx_svf_bank_quiet(&s->body, 1)) {
+        tx_svf_bank_add(&s->body2, &s->body2_f, s->body2_q, &wet2, 1, s->dry, buf, n);
+    } else if (!tx_svf_bank_quiet(&s->body, 1) || !tx_svf_bank_quiet(&s->body2, 1)) {
         s->body.low = s->body.band = s->body.ef = 0;
+        s->body2.low = s->body2.band = s->body2.ef = 0;
     }
-    /* the cabinet mode: one shared ~420 Hz oscillator the strikes kick at their own sample (the reference click's
-     * low tail); pure 32-bit: ch_amp <= CH_MAX = 2^13 keeps every product under 2^31 */
-    if (s->ch_amp || s->ch_wait)
+    /* the cabinet mode: one shared ~420 Hz oscillator the strikes kick at their own samples (the reference click's
+     * low tail); the block's kicks wait in the queue, each on its strike's own sample (a lumped per-block kick
+     * pumped the low end at dense rates); pure 32-bit: ch_amp <= CH_MAX = 2^15 keeps every product under 2^31 */
+    if (s->ch_amp || s->ch_q_n)
         for (j = 0; j < n; j++) {
-            if (s->ch_wait && (uint16_t)(j + 1u) == s->ch_wait) {   /* the strike's own sample */
-                s->ch_wait = 0;
-                s->ch_amp += s->ch_kick;
+            unsigned q;
+            uint32_t t = (uint32_t)(j + 1u);                        /* the strike's own sample */
+            for (q = 0; q < s->ch_q_n; q++) {
+                if (s->ch_q_off[q] != (uint16_t)t) continue;
+                s->ch_amp += s->ch_q_kick[q];
                 if (s->ch_amp > CH_MAX) s->ch_amp = CH_MAX;
+                s->ch_q_n--;
+                if (q != s->ch_q_n) {
+                    s->ch_q_off[q] = s->ch_q_off[s->ch_q_n];
+                    s->ch_q_kick[q] = s->ch_q_kick[s->ch_q_n];
+                }
+                break;
             }
             buf[j] += (s->ch_amp * tx_sin_q15(s->ch_phase)) >> 15;
             s->ch_phase += CH_INC;
@@ -331,13 +402,16 @@ TX_AUDIO_CODE static void geiger_render(void *st, int32_t *mix, unsigned n)
     tx_dcblock_add(&s->hp, buf, mix, n);
     s->last_dropped = (uint16_t)((s->lost - lost0) + (s->denied - den0));
     s->quiet = (uint8_t)(!any && !tx_pulses_active(&s->clicks) && tx_svf_bank_quiet(&s->body, 1)
-                         && !s->ch_amp && !s->ch_wait && !s->hp.x1 && !s->hp.y1);
+                         && tx_svf_bank_quiet(&s->body2, 1)
+                         && !s->ch_amp && !s->ch_q_n && !s->hp.x1 && !s->hp.y1);
 }
 
 static void geiger_stats(const void *st, tx_stats_t *o)
 {
     const geiger_t *s = (const geiger_t *)st;
-    o->particles = (uint16_t)tx_pulses_active(&s->clicks);
+    unsigned k, sounding = 0;
+    for (k = 0; k < 8u; k++) if (s->str_end[k] > s->now) sounding++;   /* the strikes still sounding (PARTICLES counts them) */
+    o->particles = (uint16_t)sounding;
     o->limit = s->limit;
     o->events = s->last_events;
     o->dropped = s->last_dropped;
