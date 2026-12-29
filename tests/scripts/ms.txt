@@ -3,7 +3,7 @@
 # each alone: none moves another; K4 MONO: SIDE reads -INF and WIDTH 0, the meters' correlation +1 and no sides;
 # K2 turned puts MONO off again, from the SIDE it kept. CC 25 .. 28 on channel 5; MID and MONO together: silence;
 # WIDTH 0 % (CC 27): the sides silent, SIDE kept; a scene with no WIDTH loads it at 100 %
-1700 turn 1 6
+1700 turn 1 7
 2000 btn 6
 2100 expect state landscape Storm
 2100 btn 13

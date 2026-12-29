@@ -8,26 +8,41 @@
 #define INC_MAX 1932735283u        /* 0.45 fs */
 #define SUB 32u
 
-static int32_t clamp_a(int32_t a_l2)
+static int32_t clamp_a(int32_t a_l2, int32_t max_l2)
 {
-    return a_l2 < TX_BUBBLE_A_MIN_L2 ? TX_BUBBLE_A_MIN_L2 : a_l2 > TX_BUBBLE_A_MAX_L2 ? TX_BUBBLE_A_MAX_L2 : a_l2;
+    return a_l2 < TX_BUBBLE_A_MIN_L2 ? TX_BUBBLE_A_MIN_L2 : a_l2 > max_l2 ? max_l2 : a_l2;
+}
+
+static uint32_t inc_of(int32_t a_l2, int32_t max_l2)
+{
+    uint32_t inc = tx_exp2(L2_INC_1MM - clamp_a(a_l2, max_l2));     /* f0 = 3.28 / a */
+    return inc > INC_MAX ? INC_MAX : inc;
 }
 
 uint32_t tx_bubble_inc(int32_t a_l2)
 {
-    uint32_t inc = tx_exp2(L2_INC_1MM - clamp_a(a_l2));     /* f0 = 3.28 / a */
-    return inc > INC_MAX ? INC_MAX : inc;
+    return inc_of(a_l2, TX_BUBBLE_A_MAX_L2);
+}
+
+static uint32_t damp_of(int32_t a_l2, int32_t max_l2)
+{
+    int32_t l = clamp_a(a_l2, max_l2);
+    return tx_exp2(L2_D1 - l) + tx_exp2(L2_D2 - l - l / 2);   /* 130 / a_mm + 227.7 a_mm^-1.5 */
 }
 
 uint32_t tx_bubble_damp_q8(int32_t a_l2)
 {
-    int32_t l = clamp_a(a_l2);
-    return tx_exp2(L2_D1 - l) + tx_exp2(L2_D2 - l - l / 2);   /* 130 / a_mm + 227.7 a_mm^-1.5 */
+    return damp_of(a_l2, TX_BUBBLE_A_MAX_L2);
 }
 
-void tx_bubble_start(tx_bubble_t *b, int32_t a_l2, uint32_t xi_q16, uint32_t env_q30, uint32_t wait)
+uint32_t tx_bubble_damp_ext_q8(int32_t a_l2)
 {
-    uint32_t inc = tx_bubble_inc(a_l2), d = tx_bubble_damp_q8(a_l2), cap;
+    return damp_of(a_l2, TX_BUBBLE_A_MAX_EXT_L2);
+}
+
+static void bubble_start(tx_bubble_t *b, int32_t a_l2, int32_t max_l2, uint32_t xi_q16, uint32_t env_q30, uint32_t wait)
+{
+    uint32_t inc = inc_of(a_l2, max_l2), d = damp_of(a_l2, max_l2), cap;
     uint64_t r;
     /* per 32 samples: e^(-32 d / fs) = 2^(-d x 68.607), d Q8 -> x 17563 >> 16 */
     uint32_t x = (uint32_t)(((uint64_t)d * 17563u) >> 16);
@@ -43,6 +58,16 @@ void tx_bubble_start(tx_bubble_t *b, int32_t a_l2, uint32_t xi_q16, uint32_t env
     b->env = env_q30 > (1u << 30) ? (1u << 30) : env_q30;
     b->last = 0;
     b->wait = wait;
+}
+
+void tx_bubble_start(tx_bubble_t *b, int32_t a_l2, uint32_t xi_q16, uint32_t env_q30, uint32_t wait)
+{
+    bubble_start(b, a_l2, TX_BUBBLE_A_MAX_L2, xi_q16, env_q30, wait);
+}
+
+void tx_bubble_start_ext(tx_bubble_t *b, int32_t a_l2, uint32_t xi_q16, uint32_t env_q30, uint32_t wait)
+{
+    bubble_start(b, a_l2, TX_BUBBLE_A_MAX_EXT_L2, xi_q16, env_q30, wait);
 }
 
 TX_AUDIO_CODE void tx_bubble_render(tx_bubble_t *b, int32_t *out, unsigned n)

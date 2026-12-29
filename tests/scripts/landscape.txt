@@ -3,15 +3,15 @@
 # landscape; ALGORITHM = a landscape picked, EDIT loads it; OCT = lane; K1..K4 = the volumes of lanes 1..4; key LEDs (14 + key)
 1700 btn 13
 1800 expect state run0 1
-# C#5 (key 20): lane 4 (cave drips, stopped), LANDSCAPE stays; EDIT: its SOUND page; ALGORITHM: the sound browser, at
-# cave drips; ALGORITHM, EDIT: the next sound (eaves dripping) kept, stopped; HOME closes it, HOME again: LANDSCAPE
+# C#5 (key 20): lane 4 (FM static, stopped), LANDSCAPE stays; EDIT: its SOUND page; ALGORITHM: the sound browser, at
+# FM static; ALGORITHM, EDIT: the next sound (geiger counter) kept, stopped; HOME closes it, HOME again: LANDSCAPE
 2000 keys 0x100000
 2050 keys 0
 2052 expect state sel 4
 2052 expect state page LANDSCAPE
 2055 btn 6
-2060 expect state page SOUND_1/2
-2060 expect state snd3 cave_drips
+2060 expect state page SOUND
+2060 expect state snd3 FM_static
 2070 turn 1 1
 2072 expect state browser 2
 2074 turn 1 1
@@ -20,7 +20,7 @@
 2078 expect state browser 0
 2090 btn 8
 2100 expect state page LANDSCAPE
-2100 expect state snd3 eaves_dripping
+2100 expect state snd3 geiger_counter
 2100 expect state run3 0
 2100 expect led 34 0
 # D4 (key 9): HOW MANY 16 (starts it, rare)
@@ -50,9 +50,8 @@
 4180 expect state sel 3
 4180 expect state page LANDSCAPE
 4190 turn 0 1
-4191 expect state page SOUND_1/2
+4191 expect state page SOUND
 4192 turn 0 1
-4193 turn 0 1
 4195 expect state page LANES_1/4
 4198 btn 1
 4278 expect state sel 4
@@ -63,10 +62,10 @@
 4281 keys 0
 4282 expect state page LANDSCAPE
 4283 btn 6
-4284 expect state page SOUND_1/2
+4284 expect state page SOUND
 4288 btn 0
 4368 expect state sel 3
-4368 expect state page SOUND_1/2
+4368 expect state page SOUND
 4368 shot
 # a black key on a lane's page (SOUND): lane 2, on LANDSCAPE (left that way: HOME still goes back to the SOUND page, P7)
 4378 keys 0x400
@@ -74,7 +73,7 @@
 4380 expect state sel 2
 4380 expect state page LANDSCAPE
 4383 btn 8
-4385 expect state page SOUND_1/2
+4385 expect state page SOUND
 4736 btn 8
 4737 expect state page LANDSCAPE
 # lane 3 again (F#4, key 13), its SOUND page
@@ -82,14 +81,14 @@
 4739 keys 0
 4740 expect state sel 3
 4743 btn 6
-4745 expect state page SOUND_1/2
-# ALGORITHM on SOUND: the sound browser; cave drips picked (it is on no other lane now); HOME back
+4745 expect state page SOUND
+# ALGORITHM on SOUND: the sound browser; FM static picked (it is on no other lane now); HOME back
 4758 turn 1 1
 4759 turn 1 -200
 4760 turn 1 3
 4761 btn 6
 4762 btn 8
-4778 expect state snd2 cave_drips
+4778 expect state snd2 FM_static
 4858 expect state run2 1
 4908 btn 8
 4918 expect state sel 3
@@ -99,35 +98,35 @@
 4929 keys 0
 4931 expect state page LANDSCAPE
 5283 btn 8
-5285 expect state page SOUND_1/2
+5285 expect state page SOUND
 5638 btn 8
 5640 expect state page LANDSCAPE
 # ALGORITHM: the next landscape, picked, not loaded (the footer names it); EDIT loads it; what played starts the new
 # one low
 5658 turn 1 1
-5858 expect state landscape Water
+5858 expect state landscape Artificial
 5908 shot
 5958 btn 6
-6058 expect state landscape Stones_&_sand
+6058 expect state landscape Water
 6058 expect state run0 1
 6058 expect state sel 1
 # ALGORITHM: three on, nothing loads while it turns; EDIT loads the one picked
 6258 turn 1 1
 6308 turn 1 1
 6358 turn 1 1
-6648 expect state landscape Stones_&_sand
+6648 expect state landscape Water
 6658 btn 6
-6758 expect state landscape Wood
+6758 expect state landscape Fire
 6758 expect state lane0 source
-# ALGORITHM: back, then HOME: kept (Wood plays on); again, EDIT: Fire
+# ALGORITHM: back, then HOME: kept (Fire plays on); again, EDIT: Ice & glass
 6858 turn 1 -1
 6908 btn 8
 6918 expect state msg LANDSCAPE_KEPT
 6918 expect state page LANDSCAPE
 6958 turn 1 -1
 7158 btn 6
-7168 expect state toast FIRE
-7258 expect state landscape Fire
+7168 expect state toast ICE_&_GLASS
+7258 expect state landscape Ice_&_glass
 7258 shot
 7358 expect sound
 7358 expect state dropped 0
@@ -186,6 +185,6 @@
 7968 keys 0
 7978 keys 0x4000000
 7988 keys 0
-8398 expect state landscape Fire
+8398 expect state landscape Ice_&_glass
 8398 expect state muteall 1
 8498 end

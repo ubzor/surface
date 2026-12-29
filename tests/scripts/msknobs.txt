@@ -152,8 +152,8 @@
 11300 expect state card0 0.0_dB
 11300 expect mrms > -60
 # a roll of the dice: the M/S rolled near 0 dB (MID 108 .. 117, SIDE 100 .. 121): the middle sounds again. The roll
-# can put a sparse engine on a lane (this seed: tree trunk, wood thrush, the geiger counter, spring echo: the
-# geiger's clicks are its whole output, the scene's RMS -77; -78 held for this run)
+# can put a sparse engine on a lane (this seed: torch, tree cricket, bittern, sea wind: the scene's RMS -24.7;
+# -78 held, the bound a sparse roll like the geiger's clicks reaches)
 11400 btn 0
 11400 btn 1
 13000 expect state scene RANDOM

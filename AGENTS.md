@@ -62,6 +62,13 @@ still to be designed (**todo**).
 - Host tools and checks: the `tx-*` make targets (test, bench, render, player).
 - Browser player: built to `build/audition/`, served with `python3 -m http.server` on localhost (Web MIDI works on
   localhost).
+- **The web emulator is how the user watches changes** (`make fw-web` -> `build/web/`, served at
+  `http://localhost:8001` by `python3 -m http.server -d build/web 8001`; `make fw-web-serve`). It is the FM-1's
+  firmware in a browser, so its sound / family list comes from `firmware/src/landscapes.h` and its engine set from
+  the device registry (`TX_APP`) — not from `audition/app.js`. **After any change the user should see (a new or
+  modified engine, a `landscapes.h` / `FAMILIES` change, a firmware change), rebuild the emulator (`make fw-web`)
+  and restart the 8001 server** (kill the `python3 -m http.server -d build/web 8001` process and start it again);
+  building only the browser player (`build/audition/`, port 8000) does NOT reach the page the user looks at.
 - Setup: `make setup` fetches the tooling into `.local/` (venv, JieLi toolchain, 3 SDK files, Emscripten, Chromium,
   fonts); Docker runs the toolchain on macOS. Firmware: `make fm1-app` (the app image, `build/fm1/textura-app.fwsc`),
   `make fm1-bench`; the platform sources are in `firmware/` (Frodhes v0.9.5's, headers kept).

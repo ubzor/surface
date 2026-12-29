@@ -487,6 +487,9 @@ let SRC_PRESETS = ["rain on water", "stone cloud", "cicadas", "water drops"];   
 // a family's sounds: [name, source preset, TYPE] (TYPE reaches the preset's family members), or "#engine" (a classic
 // engine, by its own name), or [name, "#engine"] (a classic engine under the sound's name)
 const FAMILIES = [
+  ["Artificial", [["boiling water", "#boil"], ["distant motor hum", "#motor"], ["fluorescent lamp", "#fluor"],
+    ["FM static", "#fmstatic"], ["geiger counter", "#geiger"], ["heavy ventilation", "#vent"],
+    ["metal squeal", "#squeal"], ["relay click", "#relay"], ["sonar ping", "#sonar"], ["steam vent", "#steam"]]],
   ["Water", [["rain on water", "rain on water", 0], ["lake lapping", "water", 120], ["water drops", "water", 0],
     ["cave drips", "water", 16], ["eaves dripping", "water", 32], ["brook", "water", 48], ["bubbling spring", "water", 64],
     ["waterfall", "water", 80], ["waves on sand", "water", 96], ["waves on shingle", "water", 112]]],
@@ -517,7 +520,6 @@ const FAMILIES = [
     "wood thrush", "reed warbler"].map(n => [n, n, 0])],
   ["Wild birds", ["chirper", "crow", "gull", "curlew", "oystercatcher", "cuckoo", "woodpecker", "wood pigeon", "nightjar",
     "bittern"].map(n => [n, n, 0])],
-  ["Artificial", [["geiger counter", "#geiger"], ["FM static", "#fmstatic"], ["fluorescent lamp", "#fluor"]]],
 ];
 // a classic engine's sound may carry a third element, -1 = HOST ONLY: the player plays it (its WASM build links every
 // engine), tools/gen_landscapes.py keeps it out of the firmware's landscapes (its engine is out of the device
@@ -549,7 +551,9 @@ const LEVEL_DB = {
     "hermit thrush": 8, "skylark": 7, "wood thrush": 7, "reed warbler": 5},
   "Wild birds": {"chirper": 10, "crow": 3, "gull": 12, "curlew": 15, "oystercatcher": 10, "cuckoo": 10,
     "woodpecker": 12, "wood pigeon": 12, "nightjar": 14, "bittern": 11},
-  "Artificial": {"geiger counter": 0, "FM static": 0, "fluorescent lamp": 0},
+  "Artificial": {"boiling water": 0, "distant motor hum": 0, "fluorescent lamp": 0, "FM static": 0,
+    "geiger counter": 0, "heavy ventilation": 0, "metal squeal": 0, "relay click": 0,
+    "sonar ping": 0, "steam vent": 0},
 };
 // each sound's key curve, dB (tools/snd_level.py writes it; the FM-1's landscapes.h LS_KC): a gain at HOW MANY 1, 3, 6
 // x HOW ACTIVE rare, middle, busy, bilinear between them, that bends its own loudness over the keys into a common
@@ -679,9 +683,16 @@ const KEY_DB = {
     "bittern": [0.5, 0.5, -0.5, 0.5, 0.5, -3.5, 0, -4.5, -4],
   },
   "Artificial": {
-    "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5],
+    "boiling water": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "distant motor hum": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "fluorescent lamp": [0, 0, 0, 0, 0, 0, 0, 0, 0],
     "FM static": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "fluorescent lamp": [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5],
+    "heavy ventilation": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "metal squeal": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "relay click": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "sonar ping": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "steam vent": [0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
 };
 function kcWant(k) {                                 // the lane's key curve now, dB x 16 (as scape.c sc_kc_want)
@@ -894,9 +905,17 @@ const QUICK = {
   glass: { p: [["ENERGY", 60, 127]], every: [40, 2] },
   wood: { p: [["LOAD", 110, 15], ["CREAK", 15, 70]], every: [30, 2] },
   ice: { p: [["AMOUNT", 20, 127]], every: [30, 1.5] },
-  geiger: { p: [["RATE", 20, 127]] }
+  geiger: { p: [["RATE", 20, 127]] },
+  boil: { p: [["RATE", 20, 127]] },
+  relay: { p: [["RATE", 15, 110]] },
+  sonar: { p: [["PERIOD", 30, 90], ["LEN", 20, 110]] },
+  motor: { p: [["LOAD", 20, 110], ["HARM", 40, 110]] },
+  vent: { p: [["FLOW", 20, 110], ["BLADE", 20, 100]] },
+  squeal: { p: [["AMOUNT", 20, 120], ["GRIT", 10, 100]] },
+  steam: { p: [["PRESSURE", 30, 120], ["SURGE", 20, 100]] }
 };   // geiger: a held engine (key 60 down while it runs); the steps move the count rate (~1.7 .. ~94 /s at
-     // C4 vel100). FM static keeps no activity map: its parameters are set through the player's sliders
+     // C4 vel100). boil: the steps move the sites' rate (0.5 .. 30 bubbles/s per site at C4). FM static keeps no
+     // activity map: its parameters are set through the player's sliders
 const quick = [0, 1, 2, 3].map(() => ({ step: 7, cur: {}, timer: 0 }));
 function engName(k) { return layers[k].eng >= 0 ? S(M._txw_name(layers[k].eng)) : ""; }
 function pidOf(k, name) {                             // a parameter id of layer k's engine, by name (-1: none)

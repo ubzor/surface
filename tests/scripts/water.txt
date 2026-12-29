@@ -1,6 +1,8 @@
 # the Water landscape's lake lapping (sound_cards.h): FACE (a shore .. a hull), HEIGHT, PERIOD (the source's EXTRA),
 # DIST / CHOP; no BACKWSH and no FLOOR (a lake has neither). FACE turns the surf's own FACE (host param 10) over the
 # source's TYPE curve (TYPE 120: a shore, FACE 0)
+1500 turn 1 1
+1600 btn 6
 1700 btn 13
 1800 expect state run0 1
 1800 expect state snd1 lake_lapping

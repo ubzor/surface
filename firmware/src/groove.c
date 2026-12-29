@@ -33,6 +33,7 @@ static GR_BSS int32_t grd_rem[SC_N];             /* (the gap left, ms Q8) */
 
 /* the sounds' weights: family f, sound i at bits 2i .. 2i+1 */
 static const uint32_t GR_SW[LS_N] = {
+    0x000000u,      /* Artificial: all 0 (the flows, hums and statics ride no groove, the geiger's counts neither) */
     0x000150u,      /* Water: drops, cave drips, eaves 1; rain, lapping, brook, springs, falls, waves 0 */
     0x084266u,      /* Stones & sand: stones, ringing rocks, marbles, clinks 2; rockfall, gravel, minerals 1; sand,
                      * dune, friction 0 */
@@ -45,7 +46,6 @@ static const uint32_t GR_SW[LS_N] = {
     0x35FFFFu,      /* Insects: 3, the bees 1 */
     0x0FFFFFu,      /* Songbirds: 3 */
     0x0FFFFFu,      /* Wild birds: 3 */
-    0x000000u,      /* Artificial: the geiger counter 0 (its counts ride no groove) */
 };
 static int32_t gr_cursor(uint32_t k)            /* lane k's place in the span now (0 .. 255; -1: no pulse): the UI's
                                                  * sweep cursor */

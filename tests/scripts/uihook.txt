@@ -20,12 +20,12 @@
 2600 midi 0xBF 117 8
 2650 midi 0xBF 117 72
 2700 expect state browser 0
-# EDIT (SOUND), SELECT +1: its next page; FX: the effects' first page
+# EDIT (SOUND): the lane's SOUND page (the classic engine's one card page); SELECT +1: past it, the LANES' first page
 2800 midi 0xBF 117 6
 2850 midi 0xBF 117 70
-2900 expect state page SOUND_1/2
+2900 expect state page SOUND
 2950 midi 0xBF 118 9
-3000 expect state page SOUND_2/2
+3000 expect state page LANES_1/4
 3100 midi 0xBF 117 8
 3150 midi 0xBF 117 72
 3200 expect state page LANDSCAPE

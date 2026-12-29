@@ -7,12 +7,12 @@
 1800 midi 0xB1 7 0
 1800 midi 0xB2 7 0
 1800 midi 0xB4 91 0
-# lane 1: BROOK (SEQ, ALGORITHM 5, EDIT), dense (E4: 32 of it, G5: busy)
+# lane 1: HEAVY VENTILATION (SEQ, ALGORITHM 5, EDIT), dense (E4: 32 of it, G5: busy)
 1900 btn 11
 1910 turn 1 5
 1920 btn 6
 1921 btn 8
-1930 expect state snd0 brook
+1930 expect state snd0 heavy_ventilation
 2000 keys 0x800
 2050 keys 0
 2100 keys 0x4000000
@@ -27,7 +27,7 @@
 # lane 1: a blackbird (SEQ, to the list's top, ALGORITHM on to Songbirds' second, EDIT, HOME), dense
 4200 btn 11
 4201 turn 1 -200
-4202 turn 1 84
+4202 turn 1 94
 4250 btn 6
 4251 btn 8
 4260 expect state snd0 blackbird

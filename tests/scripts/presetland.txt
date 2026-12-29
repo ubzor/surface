@@ -7,12 +7,12 @@
 2700 turn 6 1
 2720 expect state brpr 1
 2720 expect state brfam RAIN
-# SELECT to the last family: LANDSCAPES; PRESETS 3: Fire (L04)
+# SELECT to the last family: LANDSCAPES; PRESETS 4: Fire (L05)
 2800 turn 0 20
 2820 expect state brfam LANDSCAPES
 2820 expect state brcur 0
-2900 turn 6 3
-2920 expect state brcur 3
+2900 turn 6 4
+2920 expect state brcur 4
 2950 shot
 # EDIT: Fire loads (no preset), its toast over the home page; the list closed
 3000 btn 6
@@ -24,10 +24,10 @@
 3020 expect state toasthd LOADED
 3020 expect state toast FIRE
 3500 shot
-# PRESETS: the list again, on Fire's row (L04) in LANDSCAPES
+# PRESETS: the list again, on Fire's row (L05) in LANDSCAPES
 3550 turn 6 1
 3560 expect state brfam LANDSCAPES
-3560 expect state brcur 3
+3560 expect state brcur 4
 # SELECT back a family, EDIT: a preset loads again (the last family's first: DREAMS, F101)
 3600 turn 0 -1
 3620 expect state brfam DREAMS

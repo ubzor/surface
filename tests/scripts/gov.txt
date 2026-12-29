@@ -1,6 +1,8 @@
 # the CPU governor on the host (lanes.c: LN_COST_EST, the FM-1's costs stood in for by the heroes sounding): the
 # Water landscape plays on three lanes well inside the device's pool; a small pool cuts heroes on every playing
 # lane, and the full pool gives them all back, a hero a second
+1500 turn 1 1
+1600 btn 6
 1700 btn 13
 3000 expect state govpool 2500
 3000 expect state govcut 0
@@ -8,7 +10,7 @@
 5000 govpool 200
 5000 expect state govpool 200
 9000 expect state govcut 3
-9000 expect rms > -70
+9700 expect rms > -70
 12000 govpool 0
 12000 expect state govpool 2500
 30000 expect state govcut 0

@@ -18,11 +18,10 @@
 2980 expect state vol0 80
 3060 shot
 3160 turn 0 1
-3161 expect state page SOUND_1/2
+3161 expect state page SOUND
 3163 turn 0 1
 3165 turn 0 1
 3168 turn 0 1
-3170 turn 0 1
 3180 expect state page LANES_3/4
 3260 turn 3 20
 3280 expect state pan1 84
@@ -40,6 +39,6 @@
 4430 turn 0 1
 4432 turn 0 -1
 4784 btn 8
-4790 expect state page SOUND_1/2
+4790 expect state page SOUND
 4810 expect sound
 4810 end

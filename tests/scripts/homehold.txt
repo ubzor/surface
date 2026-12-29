@@ -2,7 +2,7 @@
 # before); GLO goes on through the setup (MIDI IN, OUTPUT, DISPLAY); HOME, HOME again: back to MIDI CLOCK; a tap alone stays
 # home
 1700 btn 6
-1710 expect state page SOUND_1/2
+1710 expect state page SOUND
 1800 press 8
 1820 expect state page LANDSCAPE
 2300 expect state page LANDSCAPE

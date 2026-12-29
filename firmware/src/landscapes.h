@@ -17,6 +17,7 @@ typedef struct { const char *name; uint8_t n; ls_sound_t s[LS_SND_MAX]; } ls_fam
  * the HOST ONLY sounds (FAMILIES' third element -1: the player plays them, the device does not - their
  * engine is out of the device build's registry, engines/tx_engines.c) are absent */
 static const ls_family_t LS[LS_N] = {
+    {"Artificial", 10, {{"boiling water", "boil", 0, 1, 4096}, {"distant motor hum", "motor", 0, 1, 4096}, {"fluorescent lamp", "fluor", 0, 1, 4096}, {"FM static", "fmstatic", 0, 1, 4096}, {"geiger counter", "geiger", 0, 1, 4096}, {"heavy ventilation", "vent", 0, 1, 4096}, {"metal squeal", "squeal", 0, 1, 4096}, {"relay click", "relay", 0, 1, 4096}, {"sonar ping", "sonar", 0, 1, 4096}, {"steam vent", "steam", 0, 1, 4096}}},
     {"Water", 10, {{"rain on water", "rain on water", 0, 0, 16306}, {"lake lapping", "water", 120, 0, 5786}, {"water drops", "water", 0, 0, 8173}, {"cave drips", "water", 16, 0, 1830}, {"eaves dripping", "water", 32, 0, 2584}, {"brook", "water", 48, 0, 3651}, {"bubbling spring", "water", 64, 0, 5157}, {"waterfall", "water", 80, 0, 3254}, {"waves on sand", "water", 96, 0, 4096}, {"waves on shingle", "water", 112, 0, 4596}}},
     {"Stones & sand", 10, {{"stones", "stone cloud", 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 1029}, {"gravel", "gravel", 0, 0, 2303}, {"marbles", "gravel", 96, 0, 10289}, {"sand", "sand", 0, 0, 3651}, {"singing dune", "sand", 96, 0, 5157}, {"minerals", "minerals", 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 2900}}},
     {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 817}, {"ice in a glass", "ice", 24, 0, 258}, {"frost tinkling", "ice", 40, 0, 516}, {"snow underfoot", "ice", 56, 0, 579}, {"lake ice", "ice", 72, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 2053}, {"glass pane", "glass", 0, 0, 1453}, {"bottles", "glass", 64, 0, 2303}, {"shards settling", "glass", 110, 0, 4596}}},
@@ -27,12 +28,12 @@ static const ls_family_t LS[LS_N] = {
     {"Insects", 11, {{"field cricket", "crickets", 10, 0, 9170}, {"tree cricket", "crickets", 53, 0, 4096}, {"mole cricket", "crickets", 74, 0, 3254}, {"cicada", "cicadas", 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 3254}, {"katydid", "katydids", 16, 0, 18296}, {"grasshopper", "katydids", 80, 0, 32536}, {"honeybee", "bees", 10, 0, 2584}, {"bumblebee", "bees", 53, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 1631}}},
     {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 9170}, {"robin", "robin", 0, 0, 7284}, {"wren", "wren", 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 10289}, {"skylark", "skylark", 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 7284}}},
     {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
-    {"Artificial", 3, {{"geiger counter", "geiger", 0, 1, 4096}, {"FM static", "fmstatic", 0, 1, 4096}, {"fluorescent lamp", "fluor", 0, 1, 4096}}},
 };
 #else
 /* the host tools' and the web emulator's build: every sound, HOST ONLY included (their registry holds the
  * engine, so the device's UI paths play it) */
 static const ls_family_t LS[LS_N] = {
+    {"Artificial", 10, {{"boiling water", "boil", 0, 1, 4096}, {"distant motor hum", "motor", 0, 1, 4096}, {"fluorescent lamp", "fluor", 0, 1, 4096}, {"FM static", "fmstatic", 0, 1, 4096}, {"geiger counter", "geiger", 0, 1, 4096}, {"heavy ventilation", "vent", 0, 1, 4096}, {"metal squeal", "squeal", 0, 1, 4096}, {"relay click", "relay", 0, 1, 4096}, {"sonar ping", "sonar", 0, 1, 4096}, {"steam vent", "steam", 0, 1, 4096}}},
     {"Water", 10, {{"rain on water", "rain on water", 0, 0, 16306}, {"lake lapping", "water", 120, 0, 5786}, {"water drops", "water", 0, 0, 8173}, {"cave drips", "water", 16, 0, 1830}, {"eaves dripping", "water", 32, 0, 2584}, {"brook", "water", 48, 0, 3651}, {"bubbling spring", "water", 64, 0, 5157}, {"waterfall", "water", 80, 0, 3254}, {"waves on sand", "water", 96, 0, 4096}, {"waves on shingle", "water", 112, 0, 4596}}},
     {"Stones & sand", 10, {{"stones", "stone cloud", 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 1029}, {"gravel", "gravel", 0, 0, 2303}, {"marbles", "gravel", 96, 0, 10289}, {"sand", "sand", 0, 0, 3651}, {"singing dune", "sand", 96, 0, 5157}, {"minerals", "minerals", 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 2900}}},
     {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 817}, {"ice in a glass", "ice", 24, 0, 258}, {"frost tinkling", "ice", 40, 0, 516}, {"snow underfoot", "ice", 56, 0, 579}, {"lake ice", "ice", 72, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 2053}, {"glass pane", "glass", 0, 0, 1453}, {"bottles", "glass", 64, 0, 2303}, {"shards settling", "glass", 110, 0, 4596}}},
@@ -43,13 +44,13 @@ static const ls_family_t LS[LS_N] = {
     {"Insects", 11, {{"field cricket", "crickets", 10, 0, 9170}, {"tree cricket", "crickets", 53, 0, 4096}, {"mole cricket", "crickets", 74, 0, 3254}, {"cicada", "cicadas", 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 3254}, {"katydid", "katydids", 16, 0, 18296}, {"grasshopper", "katydids", 80, 0, 32536}, {"honeybee", "bees", 10, 0, 2584}, {"bumblebee", "bees", 53, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 1631}}},
     {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 9170}, {"robin", "robin", 0, 0, 7284}, {"wren", "wren", 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 10289}, {"skylark", "skylark", 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 7284}}},
     {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
-    {"Artificial", 3, {{"geiger counter", "geiger", 0, 1, 4096}, {"FM static", "fmstatic", 0, 1, 4096}, {"fluorescent lamp", "fluor", 0, 1, 4096}}},
 };
 #endif
 
 /* each sound's key curve (KEY_DB, tools/snd_level.py; scape.c sc_kc_want): a gain in half dB at HOW MANY 1, 3, 6 x
  * HOW ACTIVE rare, middle, busy (bilinear between them) */
 static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {
+    {{0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {6, 0, -10, 1, -3, -5, 0, -4, -10}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{4, 2, -25, 4, -2, -32, 4, -19, -41}, {1, -3, -17, 1, -6, -15, -7, -5, -20}, {0, 0, -40, -3, -7, -38, -7, -23, -40}, {0, -2, -8, 0, -2, -11, -1, -4, -16}, {1, 1, -8, 1, 0, -11, 1, -3, -14}, {12, 2, -13, 5, -3, -14, 4, -10, -15}, {1, 1, -15, 1, -7, -26, -6, -15, -38}, {17, 2, -16, 12, -7, -16, 9, -15, -16}, {1, 0, -12, 1, -4, -17, -6, -12, -26}, {1, 1, -11, 1, -11, -19, -11, -18, -27}},
     {{0, -2, -25, 0, -7, -16, 0, -13, -26}, {0, 1, -6, -4, 1, -19, 1, -37, -50}, {0, 0, -4, 0, 0, -3, 0, -1, -5}, {1, 0, -28, 1, 0, -29, -2, -3, -32}, {2, 1, -10, 2, -3, -40, -1, -5, -30}, {-1, -1, -21, -4, -11, -25, -22, -22, -25}, {1, -1, -12, 1, -5, -12, -3, -9, -18}, {0, 0, -2, 0, 0, -2, 0, 0, -2}, {3, 0, -22, 3, -4, -28, 3, -13, -32}, {1, 1, -1, 1, 0, 0, 1, -1, -3}},
     {{5, -1, 5, 5, -3, 5, 5, -4, 5}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, -4, 0, -2, -6, -1, -4, -7}, {7, 0, 0, 1, 0, 0, 0, 0, 0}, {10, 1, -2, 4, -5, -4, -1, -5, -4}, {-1, -1, -2, -1, -1, -2, -1, -1, -3}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
@@ -60,7 +61,6 @@ static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {
     {{-1, -7, -6, -1, -1, -10, -11, -11, -14}, {0, 0, 0, 0, 0, -1, -1, -2, -4}, {-1, 1, -3, 1, -3, -5, -3, -7, -10}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {-1, -1, 6, -1, -1, 3, 0, -1, 3}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, -5, 0, -1, -5, -3, -4, -7}, {1, 1, 0, -1, 0, 0, -1, -2, -2}, {4, 0, -11, 3, 0, -12, 2, 0, -12}, {6, 2, -15, 4, 2, -21, 3, 0, -14}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{0, 0, -4, 0, -7, -6, -2, -3, -5}, {-1, -1, -1, -1, -3, -1, -4, -5, -1}, {-1, -4, -3, -1, -1, -8, -1, -12, -12}, {-1, -2, -4, -1, -1, -5, -1, -3, -5}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {-2, -1, -4, -1, -1, -2, -1, -5, -5}, {0, 0, -1, 0, 0, 0, -4, -10, 0}, {0, -2, -4, 0, 0, -18, -7, -11, -22}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{1, 1, -3, 1, -6, -1, 0, -13, -1}, {1, 0, -1, 1, 1, -4, 1, -3, -4}, {1, 1, -11, 1, -10, -20, -8, -16, -29}, {0, 0, -3, 0, -12, -13, -9, -13, -20}, {12, 0, -4, 3, -6, -16, -8, -12, -20}, {0, 0, -3, 0, -1, -10, -2, -8, -10}, {-1, -2, -2, -1, -5, -5, -3, -5, -3}, {0, 0, -8, 0, -7, -21, -3, -16, -18}, {0, 0, -6, 0, -3, -17, -4, -9, -17}, {1, 1, -1, 1, 1, -7, 0, -9, -8}},
-    {{6, 0, -10, 1, -3, -5, 0, -4, -10}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
 };
 static const uint16_t LS_EXP2[64] = {   /* 2^(i / 64), Q15 */
     32768, 33125, 33486, 33850, 34219, 34591, 34968, 35349, 35734, 36123, 36516, 36914, 37316, 37722, 38133, 38548, 38968, 39392, 39821, 40255, 40693, 41136, 41584, 42037, 42495, 42958, 43425, 43898, 44376, 44859, 45348, 45842, 46341, 46846, 47356, 47871, 48393, 48920, 49452, 49991, 50535, 51085, 51642, 52204, 52773, 53347, 53928, 54515, 55109, 55709, 56316, 56929, 57549, 58176, 58809, 59449, 60097, 60751, 61413, 62081, 62757, 63441, 64132, 64830,
@@ -89,12 +89,12 @@ static const uint8_t LS_LIN[LS_NLIN][17] = {   /* the place (0 .. 127) at the ke
     {0, 12, 19, 28, 37, 44, 54, 61, 68, 76, 86, 92, 99, 107, 116, 122, 127},
     {0, 26, 32, 37, 43, 49, 55, 59, 63, 67, 70, 76, 83, 90, 99, 111, 127},
 };
-#define LS_NQP 48u
-static const char *const LS_QP_NAME[LS_NQP] = {"RATE", "RATE", "SPUTTER", "FLOW", "RATE", "BURST", "AMOUNT", "RATE", "SEEDS", "SPEED", "PRESSURE", "SPEED", "DIST", "ENERGY", "SWARM", "FLOW", "WIND", "GUST", "ORIFICE", "RATE", "WIND", "GUST", "RATE", "AREA", "VOLUME", "CRASH", "RATE", "AREA", "FLOW", "ROAR", "HEIGHT", "CHOP", "INTENSITY", "COUNT", "ACTIVITY", "CHORUS", "COUNT", "ACTIVITY", "RATE", "MOIST", "SIZE", "ROAR", "DENSITY", "ENERGY", "LOAD", "CREAK", "AMOUNT", "RATE"};
+#define LS_NQP 60u
+static const char *const LS_QP_NAME[LS_NQP] = {"RATE", "RATE", "SPUTTER", "FLOW", "RATE", "BURST", "AMOUNT", "RATE", "SEEDS", "SPEED", "PRESSURE", "SPEED", "DIST", "ENERGY", "SWARM", "FLOW", "WIND", "GUST", "ORIFICE", "RATE", "WIND", "GUST", "RATE", "AREA", "VOLUME", "CRASH", "RATE", "AREA", "FLOW", "ROAR", "HEIGHT", "CHOP", "INTENSITY", "COUNT", "ACTIVITY", "CHORUS", "COUNT", "ACTIVITY", "RATE", "MOIST", "SIZE", "ROAR", "DENSITY", "ENERGY", "LOAD", "CREAK", "AMOUNT", "RATE", "RATE", "RATE", "PERIOD", "LEN", "LOAD", "HARM", "FLOW", "BLADE", "AMOUNT", "GRIT", "PRESSURE", "SURGE"};
 static const uint8_t LS_QP_LH[LS_NQP][2] = {   /* each parameter's value at C4 (lo) and C6 (hi) */
-    {10, 120}, {20, 127}, {40, 127}, {5, 60}, {4, 105}, {20, 80}, {20, 120}, {30, 110}, {10, 127}, {20, 110}, {30, 100}, {20, 115}, {110, 25}, {40, 100}, {0, 127}, {40, 127}, {20, 127}, {20, 80}, {25, 110}, {0, 110}, {10, 127}, {30, 90}, {10, 127}, {30, 100}, {30, 110}, {40, 127}, {10, 127}, {60, 120}, {10, 127}, {0, 90}, {10, 127}, {30, 90}, {0, 127}, {1, 32}, {0, 127}, {0, 127}, {1, 16}, {0, 127}, {10, 120}, {20, 120}, {20, 100}, {30, 120}, {14, 127}, {60, 127}, {110, 15}, {15, 70}, {20, 127}, {20, 127},
+    {10, 120}, {20, 127}, {40, 127}, {5, 60}, {4, 105}, {20, 80}, {20, 120}, {30, 110}, {10, 127}, {20, 110}, {30, 100}, {20, 115}, {110, 25}, {40, 100}, {0, 127}, {40, 127}, {20, 127}, {20, 80}, {25, 110}, {0, 110}, {10, 127}, {30, 90}, {10, 127}, {30, 100}, {30, 110}, {40, 127}, {10, 127}, {60, 120}, {10, 127}, {0, 90}, {10, 127}, {30, 90}, {0, 127}, {1, 32}, {0, 127}, {0, 127}, {1, 16}, {0, 127}, {10, 120}, {20, 120}, {20, 100}, {30, 120}, {14, 127}, {60, 127}, {110, 15}, {15, 70}, {20, 127}, {20, 127}, {20, 127}, {15, 110}, {30, 90}, {20, 110}, {20, 110}, {40, 110}, {20, 110}, {20, 100}, {20, 120}, {10, 100}, {30, 120}, {20, 100},
 };
-#define LS_NQUICK 35u
+#define LS_NQUICK 42u
 static const ls_quick_t LS_QUICK[LS_NQUICK] = {
     {"test", 0, 1, 0, 0, 0, 0, 0},
     {"drip", 0, 1, 0, 0, 0, 1, 0},
@@ -131,6 +131,13 @@ static const ls_quick_t LS_QUICK[LS_NQUICK] = {
     {"wood", -256042, 2, 0, 0, 0, 44, 30},
     {"ice", -283242, 1, 0, 0, 0, 46, 30},
     {"geiger", 0, 1, 0, 0, 0, 47, 0},
+    {"boil", 0, 1, 0, 0, 0, 48, 0},
+    {"relay", 0, 1, 0, 0, 0, 49, 0},
+    {"sonar", 0, 2, 0, 0, 0, 50, 0},
+    {"motor", 0, 2, 0, 0, 0, 52, 0},
+    {"vent", 0, 2, 0, 0, 0, 54, 0},
+    {"squeal", 0, 2, 0, 0, 0, 56, 0},
+    {"steam", 0, 2, 0, 0, 0, 58, 0},
 };
 
 #endif

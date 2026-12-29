@@ -19,6 +19,8 @@
 #define TX_BUBBLE_FLOOR (1u << 16)   /* Q30 envelope under which a bubble is over (under 2 LSB of Q23) */
 #define TX_BUBBLE_A_MIN_L2 (-180427) /* log2(0.149 mm): the damping law holds above 0.15 mm */
 #define TX_BUBBLE_A_MAX_L2 (262144)  /* log2(16 mm): 205 Hz */
+#define TX_BUBBLE_A_MAX_EXT_L2 (393216) /* log2(64 mm): 51 Hz (the extended range, boil's viscous bubbles; the damping law
+                                        * extrapolates there: d ~ 5.4 /s, Q ~ 40, the same order as its valid range) */
 
 typedef struct {
     uint32_t ph, inc;              /* phase and increment (2^32 = one cycle) */
@@ -32,6 +34,11 @@ typedef struct {
 /* the physics of a radius (log2(a / 1 mm), Q16), at control or event rate */
 uint32_t tx_bubble_inc(int32_t a_l2);            /* Minnaert f0 as a phase increment (capped at 0.45 fs) */
 uint32_t tx_bubble_damp_q8(int32_t a_l2);        /* d in 1/s, Q8 */
+
+/* the same laws on the extended range (boil's viscous bubbles, up to 64 mm): clamped at TX_BUBBLE_A_MAX_EXT_L2
+ * instead of TX_BUBBLE_A_MAX_L2; identical to the above for a radius at or under 16 mm */
+uint32_t tx_bubble_damp_ext_q8(int32_t a_l2);
+void tx_bubble_start_ext(tx_bubble_t *b, int32_t a_l2, uint32_t xi_q16, uint32_t env_q30, uint32_t wait);
 
 /* start a bubble: radius, rise xi (Q16; 0 = none), start amplitude (Q30 of full scale), start delay in samples */
 void tx_bubble_start(tx_bubble_t *b, int32_t a_l2, uint32_t xi_q16, uint32_t env_q30, uint32_t wait);

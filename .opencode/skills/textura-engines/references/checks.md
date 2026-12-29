@@ -55,10 +55,10 @@ Other script lines: `param NAME V`, `particles V`, `level V`, `chamber NAME V`, 
 
 ## After the engine is approved: the FM-1 app stage
 
-The app plays sounds, not engines: one engine can make several sounds, each with its own setting (a campfire and a bonfire are the same fire engine at a different size). 103 sounds in 10 families; each family is also a landscape.
+The app plays sounds, not engines: one engine can make several sounds, each with its own setting (a campfire and a bonfire are the same fire engine at a different size). 113 sounds in 11 families; each family is also a landscape.
 
 1. **`firmware/src/sound_cards.h`** — the sound's SOUND-page cards (at most 8, two screens; a card's label at most 8 characters). A card turns either the source's own parameter (CK_SRC, by name), a parameter of the engine the source hosts for this sound (CK_HOST, the name prefixed "\001"), or a turned-around one (CK_INV, prefixed "\002": DIST far = PROXIMITY near). HOW MANY and HOW ACTIVE stay on the keys (COUNT and ACTIVITY), so no card takes them. A classic engine listed here gets its cards from its own parameters, less the ones its activity map moves; a sound not listed gets the general cards.
-2. **`firmware/src/landscapes.h`** — the sound's family (the ten landscapes' sounds).
+2. **`firmware/src/landscapes.h`** — the sound's family (the eleven landscapes' sounds).
 3. **Presets / scenes** (`firmware/src/presets.c`, `firmware/src/scenes.c`) — the sound's place in the preset bank and its default setting.
 4. **`docs/MANUAL.md`** — the sound's section: what it does and its cards' table, plus a screenshot of its SOUND page (`docs/manual/img/eng-<name>.png`).
 5. **Keep the lanes equal** — the firmware's lanes (`firmware/src/lanes.c`) and the player's lanes (`audition/tx_web.c`) share `tx_core_ring.h` (a switched-out engine rings out instead of being cut); `tests/lanes_test.c` (and `make`'s `lanes_test_par` with TSan) holds them equal. A new engine needs no work here: the ring renders whatever engine it holds.

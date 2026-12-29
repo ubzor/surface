@@ -108,7 +108,16 @@ static const struct { const char *snd, *eng; } TXH_SND[] = {
     { "wood pigeon", "Wild birds" },
     { "nightjar", "Wild birds" },
     { "bittern", "Wild birds" },
+    { "boiling water", "Boiling water" },
+    { "distant motor hum", "Distant motor hum" },
+    { "fluorescent lamp", "Fluorescent lamp" },
+    { "fm static", "FM static" },
     { "geiger counter", "Geiger counter" },
+    { "heavy ventilation", "Heavy ventilation" },
+    { "metal squeal", "Metal squeal" },
+    { "relay click", "Relay click" },
+    { "sonar ping", "Sonar ping" },
+    { "steam vent", "Steam vent" },
 };
 static const struct { const char *eng, *card, *hint; } TXH_CARD[] = {
     { "Rain on water", "DROPS", "The drops' size: small drops .. big drops" },

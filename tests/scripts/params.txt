@@ -2,6 +2,8 @@
 # FILTER (the mix's) / COMPRESSOR / GRAIN / REVERB with their ALGORITHM, CC on the lanes' channels and channel 5, NRPN. A few ids by number: they never
 # change ("p<hex id>": 0x008 = lane 1's first card, 0x435 = the mix's FILTER LOW PASS, 0x40B = GRAIN FREEZE, 0x411 = REVERB
 # MIX)
+1500 turn 1 1
+1600 btn 6
 1700 btn 13
 1800 expect state run0 1
 # EDIT: SOUND 1/2, lane 1's rain on water (the source's own parameters, by their physical names)
@@ -49,7 +51,7 @@
 # the sound browser (ALGORITHM): the lane's next sound (eaves dripping) picked: its own cards, the override gone
 2860 turn 1 1
 2861 turn 1 -200
-2862 turn 1 4
+2862 turn 1 14
 2863 btn 6
 2864 btn 8
 2880 expect state snd3 eaves_dripping

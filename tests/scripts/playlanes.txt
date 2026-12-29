@@ -15,7 +15,7 @@
 1820 keys 0x100
 1840 keys 0
 1850 expect state sel 2
-1850 expect state msg LANE_2:_LAKE_LAPPING
+1850 expect state msg LANE_2:_DISTANT_MOTOR_HUM
 1900 release 3
 1910 expect state mode PLAY
 1910 expect state page LANDSCAPE
@@ -32,7 +32,7 @@
 2210 expect state sel 3
 2210 expect state mode PLAY
 2210 expect state oct 0
-2210 expect state msg LANE_3:_WATER_DROPS
+2210 expect state msg LANE_3:_FLUORESCENT_LAMP
 2260 btn 1
 2340 expect state oct 1
 2430 press 3
