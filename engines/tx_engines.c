@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Textura engine registry: every engine in the build (the player's selector and the bench list come from here).
- * The FM-1 app (TX_APP) keeps no "test": the calibration tone has no path on the device (no family, preset or UI
- * reaches it). */
+ * The FM-1 app (TX_APP) leaves out the test engine: no family, preset or dice path plays it there, and every lookup
+ * is by name (tx_engine_find), never by place, so nothing stored shifts; the host builds keep it, first, as before. */
 #include "tx_engine.h"
 
 #ifndef TX_APP
