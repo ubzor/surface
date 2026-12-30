@@ -13,7 +13,8 @@
  * boiling has a nearly silent bed and individual gurgles.
  * VISCOSITY: 0 = water .. 127 = a viscous liquid. Gas escapes a viscous liquid in bigger, rarer
  * bubbles: the radius x1 .. x8 (pitch down up to ~2 octaves, the bubbles louder and slower), the rate
- * x1 .. /10, the bed's gain x1 .. x0.25 (microbubble collapse is rare in a viscous liquid).
+ * x1 .. /10, the bed's gain x1 .. x0.25 (microbubble collapse is rare in a viscous liquid), the surface
+ * rise dying out (a big bubble climbing slowly through a thick liquid keeps its pitch: no "oo-to-ah").
  * Measured against the references (boiling water): both live in the 200-1000 Hz band (3 .. 16 mm
  * bubbles), the active one's 546 Hz peak = a ~6 mm bubble, ~6-8 gurgles/s with clustered onsets
  * (the surges), no energy above 1 kHz past 2 %. */
@@ -40,7 +41,7 @@ enum { P_SIZE, P_VIS, P_RATE, P_SPREAD, P_SURGE, NP };
 
 static const tx_param_t PARAMS[NP] = {
     {"SIZE", 127, 75, TX_TEXT("bubble radius at C4 (VISCOSITY 0): 0.5 .. 32 mm (log): pitch 6.5 kHz .. 100 Hz (keys: a semitone smaller each)")},
-    {"VISCOSITY", 127, 0, TX_TEXT("the liquid: 0 = water .. 127 = viscous: the bubbles bigger (x8: pitch down 3 oct, louder) and rarer (x/10), the bed quieter (x0.25)")},
+    {"VISCOSITY", 127, 0, TX_TEXT("the liquid: 0 = water .. 127 = viscous: the bubbles bigger (x8: pitch down 3 oct, louder) and rarer (x/10), the bed quieter (x0.25), the gurgles' rise dying out (the pitch stays)")},
     {"RATE", 127, 105, TX_TEXT("bubbles per second per site while a key is held: 0.5 .. 30 (log)")},
     {"SPREAD", 127, 64, TX_TEXT("bubble size law gamma: 0.5 (many big bubbles) .. 2.3 (mostly small), over 2 octaves (the site radius /2 .. x2)")},
     {"SURGE", 127, 48, TX_TEXT("the boil's surges: a steady rate .. surging (the rate wanders, ~0.5 and ~4 Hz: +-0.16 oct at 30 .. +-2.8 oct at 127)")},
@@ -55,11 +56,12 @@ static const tx_param_t PARAMS[NP] = {
                                      * deposit the most energy and ring the longest), so its gain is capped to keep the
                                      * worst case inside the overflow budget with OUT_TRIM in it; a sparse boil's bed
                                      * never reaches the cap, so the default sound is untouched */
-#define XI_Q16 17000               /* the rise near the surface, xi ~0.26: the measured gurgles sweep from the
-                                    * site's Minnaert frequency up to the core's 2x cap (an octave) in ~100 ms
-                                    * at the default size (the "oo-to-ah" of a boiling bloop, measured on the
-                                    * pasta reference: 450-650 Hz start -> 800-1200 Hz end, 50-150 ms); xi 1/32
-                                    * was inaudible (the "no transition" verdict) */
+#define XI_Q16 17000               /* the rise near the surface at VISCOSITY 0 (water), xi ~0.26: the measured gurgles
+                                    * sweep from the site's Minnaert frequency up to the core's 2x cap (an octave)
+                                    * in ~100 ms at the default size (the "oo-to-ah" of a boiling bloop, measured on
+                                    * the pasta reference: 450-650 Hz start -> 800-1200 Hz end, 50-150 ms); xi 1/32
+                                    * was inaudible (the "no transition" verdict). gurgle() scales it down with the
+                                    * viscosity (at 127: ~1/9 of it, a hint) */
 #define L2_FC(a_l2) (765600 - (a_l2))   /* log2 of the Minnaert frequency 3280 Hz / a_mm, Q16 (as stream) */
 
 #define NH TX_POOL_MAX
@@ -177,7 +179,7 @@ static void gurgle(boil_t *s, const tx_event_t *e)
                                                                                 * the biggest ones (a^1.5 put 92 % of the
                                                                                 * energy in the low tail: the "muffled
                                                                                 * tank") */
-    uint32_t env, stolen;
+    uint32_t env, stolen, xi;
     int slot;
     s->a_mean += (a_l2 - s->a_mean) >> 6;
     if (e->kind != TX_EV_STREAM) amp += 32768;              /* the press's gulp: half an octave louder */
@@ -185,11 +187,15 @@ static void gurgle(boil_t *s, const tx_event_t *e)
                                                              * coherent sum + the bed) must stay in the overflow budget */
     env = tx_exp2(amp);
     env = (uint32_t)(((uint64_t)env * (uint32_t)s->level) >> 15);
+    xi = ((uint32_t)XI_Q16 * (142u - (uint32_t)s->p[P_VIS])) / 142u;   /* the surface rise, dying with the viscosity:
+                                                                        * water (0) keeps the measured sweep, at 127
+                                                                        * ~1/9 of it (a big bubble in a thick liquid
+                                                                        * climbs slowly and keeps its pitch) */
     if (env > TX_BUBBLE_FLOOR) {
         slot = tx_pool_take(&s->pool, env, &stolen);
         if (slot >= 0) {
             if (stolen) tx_declick_add(&s->dc, s->b[slot].last);
-            tx_bubble_start_ext(&s->b[slot], a_l2, XI_Q16, env, e->offset);   /* the viscous end rings past 16 mm */
+            tx_bubble_start_ext(&s->b[slot], a_l2, xi, env, e->offset);   /* the viscous end rings past 16 mm */
             return;
         }
         s->dropped++;
