@@ -51,7 +51,7 @@
 # the sound browser (ALGORITHM): the lane's next sound (eaves dripping) picked: its own cards, the override gone
 2860 turn 1 1
 2861 turn 1 -200
-2862 turn 1 14
+2862 turn 1 13
 2863 btn 6
 2864 btn 8
 2880 expect state snd3 eaves_dripping

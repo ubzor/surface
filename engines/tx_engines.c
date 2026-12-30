@@ -48,7 +48,6 @@ extern const tx_engine_t tx_eng_fmstatic;
 extern const tx_engine_t tx_eng_boil;
 extern const tx_engine_t tx_eng_relay;
 extern const tx_engine_t tx_eng_sonar;
-extern const tx_engine_t tx_eng_motor;
 extern const tx_engine_t tx_eng_vent;
 extern const tx_engine_t tx_eng_squeal;
 extern const tx_engine_t tx_eng_steam;
@@ -98,7 +97,6 @@ const tx_engine_t *const tx_engines[] = {
     &tx_eng_boil,
     &tx_eng_relay,
     &tx_eng_sonar,
-    &tx_eng_motor,
     &tx_eng_vent,
     &tx_eng_squeal,
     &tx_eng_steam,

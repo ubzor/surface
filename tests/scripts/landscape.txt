@@ -3,15 +3,15 @@
 # landscape; ALGORITHM = a landscape picked, EDIT loads it; OCT = lane; K1..K4 = the volumes of lanes 1..4; key LEDs (14 + key)
 1700 btn 13
 1800 expect state run0 1
-# C#5 (key 20): lane 4 (FM static, stopped), LANDSCAPE stays; EDIT: its SOUND page; ALGORITHM: the sound browser, at
-# FM static; ALGORITHM, EDIT: the next sound (geiger counter) kept, stopped; HOME closes it, HOME again: LANDSCAPE
+# C#5 (key 20): lane 4 (geiger counter, stopped), LANDSCAPE stays; EDIT: its SOUND page; ALGORITHM: the sound browser,
+# at geiger counter; ALGORITHM, EDIT: the next sound (heavy ventilation) kept, stopped; HOME closes it, HOME again: LANDSCAPE
 2000 keys 0x100000
 2050 keys 0
 2052 expect state sel 4
 2052 expect state page LANDSCAPE
 2055 btn 6
 2060 expect state page SOUND
-2060 expect state snd3 FM_static
+2060 expect state snd3 geiger_counter
 2070 turn 1 1
 2072 expect state browser 2
 2074 turn 1 1
@@ -20,7 +20,7 @@
 2078 expect state browser 0
 2090 btn 8
 2100 expect state page LANDSCAPE
-2100 expect state snd3 geiger_counter
+2100 expect state snd3 heavy_ventilation
 2100 expect state run3 0
 2100 expect led 34 0
 # D4 (key 9): HOW MANY 16 (starts it, rare)
@@ -82,13 +82,13 @@
 4740 expect state sel 3
 4743 btn 6
 4745 expect state page SOUND
-# ALGORITHM on SOUND: the sound browser; FM static picked (it is on no other lane now); HOME back
+# ALGORITHM on SOUND: the sound browser; geiger counter picked (it is on no other lane now); HOME back
 4758 turn 1 1
 4759 turn 1 -200
 4760 turn 1 3
 4761 btn 6
 4762 btn 8
-4778 expect state snd2 FM_static
+4778 expect state snd2 geiger_counter
 4858 expect state run2 1
 4908 btn 8
 4918 expect state sel 3

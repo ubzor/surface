@@ -4,9 +4,9 @@
 1700 btn 13
 1800 expect state run0 1
 1900 expect state snd0 boiling_water
-1900 expect state snd1 distant_motor_hum
-1900 expect state snd2 fluorescent_lamp
-1900 expect state snd3 FM_static
+1900 expect state snd1 fluorescent_lamp
+1900 expect state snd2 FM_static
+1900 expect state snd3 geiger_counter
 1900 expect state pan0 64
 1900 expect state pan1 64
 1900 expect state cnt0 2

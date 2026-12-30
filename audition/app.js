@@ -487,7 +487,7 @@ let SRC_PRESETS = ["rain on water", "stone cloud", "cicadas", "water drops"];   
 // a family's sounds: [name, source preset, TYPE] (TYPE reaches the preset's family members), or "#engine" (a classic
 // engine, by its own name), or [name, "#engine"] (a classic engine under the sound's name)
 const FAMILIES = [
-  ["Artificial", [["boiling water", "#boil"], ["distant motor hum", "#motor"], ["fluorescent lamp", "#fluor"],
+  ["Artificial", [["boiling water", "#boil"], ["fluorescent lamp", "#fluor"],
     ["FM static", "#fmstatic"], ["geiger counter", "#geiger"], ["heavy ventilation", "#vent"],
     ["metal squeal", "#squeal"], ["relay click", "#relay"], ["sonar ping", "#sonar"], ["steam vent", "#steam"]]],
   ["Water", [["rain on water", "rain on water", 0], ["lake lapping", "water", 120], ["water drops", "water", 0],
@@ -551,7 +551,7 @@ const LEVEL_DB = {
     "hermit thrush": 8, "skylark": 7, "wood thrush": 7, "reed warbler": 5},
   "Wild birds": {"chirper": 10, "crow": 3, "gull": 12, "curlew": 15, "oystercatcher": 10, "cuckoo": 10,
     "woodpecker": 12, "wood pigeon": 12, "nightjar": 14, "bittern": 11},
-  "Artificial": {"boiling water": 0, "distant motor hum": 0, "fluorescent lamp": 0, "FM static": 0,
+  "Artificial": {"boiling water": 0, "fluorescent lamp": 0, "FM static": 0,
     "geiger counter": 0, "heavy ventilation": 0, "metal squeal": 0, "relay click": 0,
     "sonar ping": 0, "steam vent": 0},
 };
@@ -684,7 +684,6 @@ const KEY_DB = {
   },
   "Artificial": {
     "boiling water": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "distant motor hum": [0, 0, 0, 0, 0, 0, 0, 0, 0],
     "fluorescent lamp": [0, 0, 0, 0, 0, 0, 0, 0, 0],
     "FM static": [0, 0, 0, 0, 0, 0, 0, 0, 0],
     "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5],
@@ -909,7 +908,6 @@ const QUICK = {
   boil: { p: [["RATE", 20, 127]] },
   relay: { p: [["RATE", 15, 110]] },
   sonar: { p: [["PERIOD", 30, 90], ["LEN", 20, 110]] },
-  motor: { p: [["LOAD", 20, 110], ["HARM", 40, 110]] },
   vent: { p: [["FLOW", 20, 110], ["BLADE", 20, 100]] },
   squeal: { p: [["AMOUNT", 20, 120], ["GRIT", 10, 100]] },
   steam: { p: [["PRESSURE", 30, 120], ["SURGE", 20, 100]] }

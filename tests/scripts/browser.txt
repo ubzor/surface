@@ -17,22 +17,22 @@
 2020 expect state brkept boiling_water
 2020 expect state page LANDSCAPE
 2050 shot
-# ALGORITHM 2 on: fluorescent lamp, heard after 400 ms (an audition: boiling water still the kept one)
+# ALGORITHM 2 on: FM static, heard after 400 ms (an audition: boiling water still the kept one)
 2100 turn 1 2
 2120 expect state brcur 2
 2200 expect state snd0 boiling_water
-2600 expect state snd0 fluorescent_lamp
+2600 expect state snd0 FM_static
 2600 expect state run0 1
 2600 expect state brkept boiling_water
 2650 shot
-# ALGORITHM 8 on: past steam vent (Artificial's last) into Water's first; 1 back: steam vent
-2700 turn 1 8
+# ALGORITHM 7 on: past steam vent (Artificial's last) into Water's first; 1 back: steam vent
+2700 turn 1 7
 2720 expect state brfam Water
 2720 expect state brcur 0
 2750 shot
 2800 turn 1 -1
 2820 expect state brfam Artificial
-2820 expect state brcur 9
+2820 expect state brcur 8
 # SELECT 4: Fire, its first (campfire), heard; HOME: boiling water back, closed
 2900 turn 0 4
 2920 expect state brfam Fire
@@ -99,26 +99,26 @@
 6600 release 9
 6620 expect state snd0 bonfire
 6620 expect state fam0 Fire
-# another lane while open (OCT+: lane 2, distant motor hum); its audition (fluorescent lamp); a black key (lane 3):
-# lane 2 back to distant motor hum, the list on lane 3's sound (fluorescent lamp); FX closes
+# another lane while open (OCT+: lane 2, fluorescent lamp); its audition (FM static); a black key (lane 3):
+# lane 2 back to fluorescent lamp, the list on lane 3's sound (FM static); FX closes
 6700 btn 11
 6720 btn 1
 6800 expect state sel 2
 6800 expect state brfam Artificial
 6800 expect state brcur 1
-6800 expect state brkept distant_motor_hum
+6800 expect state brkept fluorescent_lamp
 6820 turn 1 1
-7320 expect state snd1 fluorescent_lamp
+7320 expect state snd1 FM_static
 7340 keys 0x2000
 7350 keys 0
 7370 expect state sel 3
 7370 expect state browser 2
-7370 expect state snd1 distant_motor_hum
+7370 expect state snd1 fluorescent_lamp
 7370 expect state brcur 2
-7370 expect state brkept fluorescent_lamp
+7370 expect state brkept FM_static
 7460 btn 2
 7480 expect state browser 0
-# a stopped lane: no audition; EDIT loads it stopped (lane 4: FM static -> Wind, wind; the list stays)
+# a stopped lane: no audition; EDIT loads it stopped (lane 4: geiger counter -> Wind, wind; the list stays)
 7560 btn 8
 7580 btn 1
 7660 expect state sel 4
@@ -127,7 +127,7 @@
 7720 turn 0 6
 7740 expect state brfam Wind
 7740 expect state brcur 0
-8220 expect state snd3 FM_static
+8220 expect state snd3 geiger_counter
 8240 btn 6
 8260 expect state snd3 wind
 8260 expect state fam3 Wind

@@ -109,7 +109,6 @@ static const struct { const char *snd, *eng; } TXH_SND[] = {
     { "nightjar", "Wild birds" },
     { "bittern", "Wild birds" },
     { "boiling water", "Boiling water" },
-    { "distant motor hum", "Distant motor hum" },
     { "fluorescent lamp", "Fluorescent lamp" },
     { "fm static", "FM static" },
     { "geiger counter", "Geiger counter" },

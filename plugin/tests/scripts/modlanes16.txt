@@ -105,35 +105,35 @@
 6980 expect state phi1002 9
 6980 expect state live1002 102
 7000 turn 3 1
-7020 expect state card1 L5_SIZE
+7020 expect state card1 L5_HUM
 7080 expect state p1008 65
 7080 expect state phi1008 127
 7080 expect state live1008 103
 7100 turn 3 1
-7120 expect state card1 L5_HEIGHT
-7180 expect state p1009 64
-7180 expect state phi1009 127
-7180 expect state live1009 102
+7120 expect state card1 L5_C2
+7180 expect state p1009 -1
+7180 expect state phi1009 -1
+7180 expect state live1009 -1
 7200 turn 3 1
-7220 expect state card1 L5_RHYTHM
-7280 expect state p100a 60
-7280 expect state phi100a 127
-7280 expect state live100a 98
+7220 expect state card1 L5_C3
+7280 expect state p100a -1
+7280 expect state phi100a -1
+7280 expect state live100a -1
 7300 turn 3 1
-7320 expect state card1 L5_POOL
-7380 expect state p100b 40
-7380 expect state phi100b 127
-7380 expect state live100b 78
+7320 expect state card1 L5_C4
+7380 expect state p100b -1
+7380 expect state phi100b -1
+7380 expect state live100b -1
 7400 turn 3 1
-7420 expect state card1 L5_SCATTER
-7480 expect state p100c 40
-7480 expect state phi100c 127
-7480 expect state live100c 78
+7420 expect state card1 L5_C5
+7480 expect state p100c -1
+7480 expect state phi100c -1
+7480 expect state live100c -1
 7500 turn 3 1
-7520 expect state card1 L5_DIST
-7580 expect state p100d 63
-7580 expect state phi100d 127
-7580 expect state live100d 101
+7520 expect state card1 L5_C6
+7580 expect state p100d -1
+7580 expect state phi100d -1
+7580 expect state live100d -1
 7600 turn 3 1
 7620 expect state card1 L5_C7
 7680 expect state p100e -1
@@ -168,35 +168,35 @@
 8530 expect state phi1102 9
 8530 expect state live1102 102
 8550 turn 3 1
-8570 expect state card1 L6_ROAR
+8570 expect state card1 L6_GAP
 8630 expect state p1108 78
 8630 expect state phi1108 127
 8630 expect state live1108 116
 8650 turn 3 1
-8670 expect state card1 L6_SIZE
-8730 expect state p1109 30
+8670 expect state card1 L6_TONE
+8730 expect state p1109 96
 8730 expect state phi1109 127
-8730 expect state live1109 68
+8730 expect state live1109 127
 8750 turn 3 1
-8770 expect state card1 L6_DIST
-8830 expect state p110a 63
+8770 expect state card1 L6_CHATTER
+8830 expect state p110a 24
 8830 expect state phi110a 127
-8830 expect state live110a 101
+8830 expect state live110a 62
 8850 turn 3 1
-8870 expect state card1 L6_SURFACE
-8930 expect state p110b 20
-8930 expect state phi110b 127
-8930 expect state live110b 58
+8870 expect state card1 L6_C4
+8930 expect state p110b -1
+8930 expect state phi110b -1
+8930 expect state live110b -1
 8950 turn 3 1
-8970 expect state card1 L6_SPREAD
-9030 expect state p110c 127
-9030 expect state phi110c 127
-9030 expect state live110c 127
+8970 expect state card1 L6_C5
+9030 expect state p110c -1
+9030 expect state phi110c -1
+9030 expect state live110c -1
 9050 turn 3 1
-9070 expect state card1 L6_GURGLE
-9130 expect state p110d 11
-9130 expect state phi110d 127
-9130 expect state live110d 49
+9070 expect state card1 L6_C6
+9130 expect state p110d -1
+9130 expect state phi110d -1
+9130 expect state live110d -1
 9150 turn 3 1
 9170 expect state card1 L6_C7
 9230 expect state p110e -1
@@ -231,35 +231,35 @@
 10080 expect state phi1202 9
 10080 expect state live1202 117
 10100 turn 3 1
-10120 expect state card1 L7_DROPS
+10120 expect state card1 L7_SIZE
 10180 expect state p1208 91
 10180 expect state phi1208 127
 10180 expect state live1208 127
 10200 turn 3 1
-10220 expect state card1 L7_DIST
-10280 expect state p1209 63
+10220 expect state card1 L7_VISCOSITY
+10280 expect state p1209 0
 10280 expect state phi1209 127
-10280 expect state live1209 101
+10280 expect state live1209 38
 10300 turn 3 1
-10320 expect state card1 L7_SURFACE
+10320 expect state card1 L7_SPREAD
 10380 expect state p120a 64
 10380 expect state phi120a 127
 10380 expect state live120a 102
 10400 turn 3 1
-10420 expect state card1 L7_WIND
-10480 expect state p120b 64
+10420 expect state card1 L7_SURGE
+10480 expect state p120b 48
 10480 expect state phi120b 127
-10480 expect state live120b 102
+10480 expect state live120b 86
 10500 turn 3 1
-10520 expect state card1 L7_CLUMPS
-10580 expect state p120c 64
-10580 expect state phi120c 127
-10580 expect state live120c 102
+10520 expect state card1 L7_C5
+10580 expect state p120c -1
+10580 expect state phi120c -1
+10580 expect state live120c -1
 10600 turn 3 1
-10620 expect state card1 L7_LIFE
-10680 expect state p120d 50
-10680 expect state phi120d 127
-10680 expect state live120d 88
+10620 expect state card1 L7_C6
+10680 expect state p120d -1
+10680 expect state phi120d -1
+10680 expect state live120d -1
 10700 turn 3 1
 10720 expect state card1 L7_C7
 10780 expect state p120e -1
@@ -294,40 +294,40 @@
 11630 expect state phi1302 9
 11630 expect state live1302 117
 11650 turn 3 1
-11670 expect state card1 L8_SIZE
+11670 expect state card1 L8_TONE
 11730 expect state p1308 104
 11730 expect state phi1308 127
 11730 expect state live1308 127
 11750 turn 3 1
-11770 expect state card1 L8_HEIGHT
-11830 expect state p1309 102
+11770 expect state card1 L8_DEAD
+11830 expect state p1309 0
 11830 expect state phi1309 127
-11830 expect state live1309 127
+11830 expect state live1309 38
 11850 turn 3 1
-11870 expect state card1 L8_POOL
-11930 expect state p130a 30
+11870 expect state card1 L8_SCATTER
+11930 expect state p130a 24
 11930 expect state phi130a 127
-11930 expect state live130a 68
+11930 expect state live130a 62
 11950 turn 3 1
-11970 expect state card1 L8_CAVE
-12030 expect state p130b 64
+11970 expect state card1 L8_DRIFT
+12030 expect state p130b 40
 12030 expect state phi130b 127
-12030 expect state live130b 102
+12030 expect state live130b 78
 12050 turn 3 1
-12070 expect state card1 L8_SCATTER
-12130 expect state p130c 16
-12130 expect state phi130c 127
-12130 expect state live130c 54
+12070 expect state card1 L8_C5
+12130 expect state p130c -1
+12130 expect state phi130c -1
+12130 expect state live130c -1
 12150 turn 3 1
-12170 expect state card1 L8_RHYTHM
-12230 expect state p130d 0
-12230 expect state phi130d 127
-12230 expect state live130d 38
+12170 expect state card1 L8_C6
+12230 expect state p130d -1
+12230 expect state phi130d -1
+12230 expect state live130d -1
 12250 turn 3 1
-12270 expect state card1 L8_DIST
-12330 expect state p130e 63
-12330 expect state phi130e 127
-12330 expect state live130e 101
+12270 expect state card1 L8_C7
+12330 expect state p130e -1
+12330 expect state phi130e -1
+12330 expect state live130e -1
 12350 turn 3 1
 12370 expect state card1 L8_C8
 12430 expect state p130f -1
@@ -335,9 +335,9 @@
 12430 expect state live130f -1
 12450 turn 3 1
 12470 expect state card1 L9_LEVEL
-12530 expect state p1403 79
+12530 expect state p1403 86
 12530 expect state phi1403 127
-12530 expect state live1403 117
+12530 expect state live1403 124
 12530 expect state runok1403 1
 12550 turn 3 1
 12570 expect state card1 L9_PAN
@@ -357,35 +357,35 @@
 13180 expect state phi1402 9
 13180 expect state live1402 117
 13200 turn 3 1
-13220 expect state card1 L9_SIZE
-13280 expect state p1408 117
-13280 expect state phi1408 127
-13280 expect state live1408 127
+13220 expect state card1 L9_C1
+13280 expect state p1408 -1
+13280 expect state phi1408 -1
+13280 expect state live1408 -1
 13300 turn 3 1
-13320 expect state card1 L9_SURFACE
-13380 expect state p1409 71
-13380 expect state phi1409 127
-13380 expect state live1409 109
+13320 expect state card1 L9_C2
+13380 expect state p1409 -1
+13380 expect state phi1409 -1
+13380 expect state live1409 -1
 13400 turn 3 1
-13420 expect state card1 L9_GURGLE
-13480 expect state p140a 20
-13480 expect state phi140a 127
-13480 expect state live140a 58
+13420 expect state card1 L9_C3
+13480 expect state p140a -1
+13480 expect state phi140a -1
+13480 expect state live140a -1
 13500 turn 3 1
-13520 expect state card1 L9_SPREAD
-13580 expect state p140b 71
-13580 expect state phi140b 127
-13580 expect state live140b 109
+13520 expect state card1 L9_C4
+13580 expect state p140b -1
+13580 expect state phi140b -1
+13580 expect state live140b -1
 13600 turn 3 1
-13620 expect state card1 L9_ROAR
-13680 expect state p140c 64
-13680 expect state phi140c 127
-13680 expect state live140c 102
+13620 expect state card1 L9_C5
+13680 expect state p140c -1
+13680 expect state phi140c -1
+13680 expect state live140c -1
 13700 turn 3 1
-13720 expect state card1 L9_DIST
-13780 expect state p140d 63
-13780 expect state phi140d 127
-13780 expect state live140d 101
+13720 expect state card1 L9_C6
+13780 expect state p140d -1
+13780 expect state phi140d -1
+13780 expect state live140d -1
 13800 turn 3 1
 13820 expect state card1 L9_C7
 13880 expect state p140e -1
@@ -420,35 +420,35 @@
 14730 expect state phi1502 9
 14730 expect state live1502 117
 14750 turn 3 1
-14770 expect state card1 L10_HEIGHT
+14770 expect state card1 L10_ECHO
 14830 expect state p1508 2
 14830 expect state phi1508 127
 14830 expect state live1508 40
 14850 turn 3 1
-14870 expect state card1 L10_PERIOD
+14870 expect state card1 L10_GAP
 14930 expect state p1509 64
 14930 expect state phi1509 127
 14930 expect state live1509 102
 14950 turn 3 1
-14970 expect state card1 L10_DIST
-15030 expect state p150a 64
-15030 expect state phi150a 127
-15030 expect state live150a 102
+14970 expect state card1 L10_C3
+15030 expect state p150a -1
+15030 expect state phi150a -1
+15030 expect state live150a -1
 15050 turn 3 1
-15070 expect state card1 L10_BACKWSH
-15130 expect state p150b 26
-15130 expect state phi150b 127
-15130 expect state live150b 64
+15070 expect state card1 L10_C4
+15130 expect state p150b -1
+15130 expect state phi150b -1
+15130 expect state live150b -1
 15150 turn 3 1
-15170 expect state card1 L10_CHOP
-15230 expect state p150c 64
-15230 expect state phi150c 127
-15230 expect state live150c 102
+15170 expect state card1 L10_C5
+15230 expect state p150c -1
+15230 expect state phi150c -1
+15230 expect state live150c -1
 15250 turn 3 1
-15270 expect state card1 L10_FLOOR
-15330 expect state p150d 0
-15330 expect state phi150d 127
-15330 expect state live150d 38
+15270 expect state card1 L10_C6
+15330 expect state p150d -1
+15330 expect state phi150d -1
+15330 expect state live150d -1
 15350 turn 3 1
 15370 expect state card1 L10_C7
 15430 expect state p150e -1
@@ -483,40 +483,40 @@
 16280 expect state phi1602 9
 16280 expect state live1602 127
 16300 turn 3 1
-16320 expect state card1 L11_SIZE
+16320 expect state card1 L11_AGE
 16380 expect state p1608 15
 16380 expect state phi1608 127
 16380 expect state live1608 53
 16400 turn 3 1
-16420 expect state card1 L11_HEIGHT
+16420 expect state card1 L11_FLICKER
 16480 expect state p1609 64
 16480 expect state phi1609 127
 16480 expect state live1609 102
 16500 turn 3 1
-16520 expect state card1 L11_POOL
+16520 expect state card1 L11_RING
 16580 expect state p160a 64
 16580 expect state phi160a 127
 16580 expect state live160a 102
 16600 turn 3 1
-16620 expect state card1 L11_SCATTER
+16620 expect state card1 L11_HARMONICS
 16680 expect state p160b 64
 16680 expect state phi160b 127
 16680 expect state live160b 102
 16700 turn 3 1
-16720 expect state card1 L11_CLUMPS
-16780 expect state p160c 64
-16780 expect state phi160c 127
-16780 expect state live160c 102
+16720 expect state card1 L11_C5
+16780 expect state p160c -1
+16780 expect state phi160c -1
+16780 expect state live160c -1
 16800 turn 3 1
-16820 expect state card1 L11_LIFE
-16880 expect state p160d 50
-16880 expect state phi160d 127
-16880 expect state live160d 88
+16820 expect state card1 L11_C6
+16880 expect state p160d -1
+16880 expect state phi160d -1
+16880 expect state live160d -1
 16900 turn 3 1
-16920 expect state card1 L11_DIST
-16980 expect state p160e 63
-16980 expect state phi160e 127
-16980 expect state live160e 101
+16920 expect state card1 L11_C7
+16980 expect state p160e -1
+16980 expect state phi160e -1
+16980 expect state live160e -1
 17000 turn 3 1
 17020 expect state card1 L11_C8
 17080 expect state p160f -1
@@ -546,35 +546,35 @@
 17830 expect state phi1702 9
 17830 expect state live1702 127
 17850 turn 3 1
-17870 expect state card1 L12_SIZE
+17870 expect state card1 L12_HUM
 17930 expect state p1708 28
 17930 expect state phi1708 127
 17930 expect state live1708 66
 17950 turn 3 1
-17970 expect state card1 L12_HEIGHT
-18030 expect state p1709 64
-18030 expect state phi1709 127
-18030 expect state live1709 102
+17970 expect state card1 L12_C2
+18030 expect state p1709 -1
+18030 expect state phi1709 -1
+18030 expect state live1709 -1
 18050 turn 3 1
-18070 expect state card1 L12_RHYTHM
-18130 expect state p170a 60
-18130 expect state phi170a 127
-18130 expect state live170a 98
+18070 expect state card1 L12_C3
+18130 expect state p170a -1
+18130 expect state phi170a -1
+18130 expect state live170a -1
 18150 turn 3 1
-18170 expect state card1 L12_POOL
-18230 expect state p170b 40
-18230 expect state phi170b 127
-18230 expect state live170b 78
+18170 expect state card1 L12_C4
+18230 expect state p170b -1
+18230 expect state phi170b -1
+18230 expect state live170b -1
 18250 turn 3 1
-18270 expect state card1 L12_SCATTER
-18330 expect state p170c 40
-18330 expect state phi170c 127
-18330 expect state live170c 78
+18270 expect state card1 L12_C5
+18330 expect state p170c -1
+18330 expect state phi170c -1
+18330 expect state live170c -1
 18350 turn 3 1
-18370 expect state card1 L12_DIST
-18430 expect state p170d 63
-18430 expect state phi170d 127
-18430 expect state live170d 101
+18370 expect state card1 L12_C6
+18430 expect state p170d -1
+18430 expect state phi170d -1
+18430 expect state live170d -1
 18450 turn 3 1
 18470 expect state card1 L12_C7
 18530 expect state p170e -1
@@ -609,35 +609,35 @@
 19380 expect state phi1802 9
 19380 expect state live1802 127
 19400 turn 3 1
-19420 expect state card1 L13_ROAR
+19420 expect state card1 L13_GAP
 19480 expect state p1808 41
 19480 expect state phi1808 127
 19480 expect state live1808 79
 19500 turn 3 1
-19520 expect state card1 L13_SIZE
-19580 expect state p1809 30
+19520 expect state card1 L13_TONE
+19580 expect state p1809 96
 19580 expect state phi1809 127
-19580 expect state live1809 68
+19580 expect state live1809 127
 19600 turn 3 1
-19620 expect state card1 L13_DIST
-19680 expect state p180a 63
+19620 expect state card1 L13_CHATTER
+19680 expect state p180a 24
 19680 expect state phi180a 127
-19680 expect state live180a 101
+19680 expect state live180a 62
 19700 turn 3 1
-19720 expect state card1 L13_SURFACE
-19780 expect state p180b 20
-19780 expect state phi180b 127
-19780 expect state live180b 58
+19720 expect state card1 L13_C4
+19780 expect state p180b -1
+19780 expect state phi180b -1
+19780 expect state live180b -1
 19800 turn 3 1
-19820 expect state card1 L13_SPREAD
-19880 expect state p180c 127
-19880 expect state phi180c 127
-19880 expect state live180c 127
+19820 expect state card1 L13_C5
+19880 expect state p180c -1
+19880 expect state phi180c -1
+19880 expect state live180c -1
 19900 turn 3 1
-19920 expect state card1 L13_GURGLE
-19980 expect state p180d 11
-19980 expect state phi180d 127
-19980 expect state live180d 49
+19920 expect state card1 L13_C6
+19980 expect state p180d -1
+19980 expect state phi180d -1
+19980 expect state live180d -1
 20000 turn 3 1
 20020 expect state card1 L13_C7
 20080 expect state p180e -1
@@ -672,35 +672,35 @@
 20930 expect state phi1902 9
 20930 expect state live1902 127
 20950 turn 3 1
-20970 expect state card1 L14_DROPS
+20970 expect state card1 L14_SIZE
 21030 expect state p1908 54
 21030 expect state phi1908 127
 21030 expect state live1908 92
 21050 turn 3 1
-21070 expect state card1 L14_DIST
-21130 expect state p1909 63
+21070 expect state card1 L14_VISCOSITY
+21130 expect state p1909 0
 21130 expect state phi1909 127
-21130 expect state live1909 101
+21130 expect state live1909 38
 21150 turn 3 1
-21170 expect state card1 L14_SURFACE
+21170 expect state card1 L14_SPREAD
 21230 expect state p190a 64
 21230 expect state phi190a 127
 21230 expect state live190a 102
 21250 turn 3 1
-21270 expect state card1 L14_WIND
-21330 expect state p190b 64
+21270 expect state card1 L14_SURGE
+21330 expect state p190b 48
 21330 expect state phi190b 127
-21330 expect state live190b 102
+21330 expect state live190b 86
 21350 turn 3 1
-21370 expect state card1 L14_CLUMPS
-21430 expect state p190c 64
-21430 expect state phi190c 127
-21430 expect state live190c 102
+21370 expect state card1 L14_C5
+21430 expect state p190c -1
+21430 expect state phi190c -1
+21430 expect state live190c -1
 21450 turn 3 1
-21470 expect state card1 L14_LIFE
-21530 expect state p190d 50
-21530 expect state phi190d 127
-21530 expect state live190d 88
+21470 expect state card1 L14_C6
+21530 expect state p190d -1
+21530 expect state phi190d -1
+21530 expect state live190d -1
 21550 turn 3 1
 21570 expect state card1 L14_C7
 21630 expect state p190e -1
@@ -735,40 +735,40 @@
 22480 expect state phi1a02 9
 22480 expect state live1a02 127
 22500 turn 3 1
-22520 expect state card1 L15_SIZE
+22520 expect state card1 L15_TONE
 22580 expect state p1a08 67
 22580 expect state phi1a08 127
 22580 expect state live1a08 105
 22600 turn 3 1
-22620 expect state card1 L15_HEIGHT
-22680 expect state p1a09 104
+22620 expect state card1 L15_DEAD
+22680 expect state p1a09 0
 22680 expect state phi1a09 127
-22680 expect state live1a09 127
+22680 expect state live1a09 38
 22700 turn 3 1
-22720 expect state card1 L15_POOL
-22780 expect state p1a0a 30
+22720 expect state card1 L15_SCATTER
+22780 expect state p1a0a 24
 22780 expect state phi1a0a 127
-22780 expect state live1a0a 68
+22780 expect state live1a0a 62
 22800 turn 3 1
-22820 expect state card1 L15_CAVE
-22880 expect state p1a0b 64
+22820 expect state card1 L15_DRIFT
+22880 expect state p1a0b 40
 22880 expect state phi1a0b 127
-22880 expect state live1a0b 102
+22880 expect state live1a0b 78
 22900 turn 3 1
-22920 expect state card1 L15_SCATTER
-22980 expect state p1a0c 16
-22980 expect state phi1a0c 127
-22980 expect state live1a0c 54
+22920 expect state card1 L15_C5
+22980 expect state p1a0c -1
+22980 expect state phi1a0c -1
+22980 expect state live1a0c -1
 23000 turn 3 1
-23020 expect state card1 L15_RHYTHM
-23080 expect state p1a0d 0
-23080 expect state phi1a0d 127
-23080 expect state live1a0d 38
+23020 expect state card1 L15_C6
+23080 expect state p1a0d -1
+23080 expect state phi1a0d -1
+23080 expect state live1a0d -1
 23100 turn 3 1
-23120 expect state card1 L15_DIST
-23180 expect state p1a0e 63
-23180 expect state phi1a0e 127
-23180 expect state live1a0e 101
+23120 expect state card1 L15_C7
+23180 expect state p1a0e -1
+23180 expect state phi1a0e -1
+23180 expect state live1a0e -1
 23200 turn 3 1
 23220 expect state card1 L15_C8
 23280 expect state p1a0f -1
@@ -798,35 +798,35 @@
 24030 expect state phi1b02 9
 24030 expect state live1b02 127
 24050 turn 3 1
-24070 expect state card1 L16_SIZE
-24130 expect state p1b08 80
-24130 expect state phi1b08 127
-24130 expect state live1b08 118
+24070 expect state card1 L16_C1
+24130 expect state p1b08 -1
+24130 expect state phi1b08 -1
+24130 expect state live1b08 -1
 24150 turn 3 1
-24170 expect state card1 L16_SURFACE
-24230 expect state p1b09 100
-24230 expect state phi1b09 127
-24230 expect state live1b09 127
+24170 expect state card1 L16_C2
+24230 expect state p1b09 -1
+24230 expect state phi1b09 -1
+24230 expect state live1b09 -1
 24250 turn 3 1
-24270 expect state card1 L16_SPREAD
-24330 expect state p1b0a 30
-24330 expect state phi1b0a 127
-24330 expect state live1b0a 68
+24270 expect state card1 L16_C3
+24330 expect state p1b0a -1
+24330 expect state phi1b0a -1
+24330 expect state live1b0a -1
 24350 turn 3 1
-24370 expect state card1 L16_GURGLE
-24430 expect state p1b0b 32
-24430 expect state phi1b0b 127
-24430 expect state live1b0b 70
+24370 expect state card1 L16_C4
+24430 expect state p1b0b -1
+24430 expect state phi1b0b -1
+24430 expect state live1b0b -1
 24450 turn 3 1
-24470 expect state card1 L16_ROAR
-24530 expect state p1b0c 64
-24530 expect state phi1b0c 127
-24530 expect state live1b0c 102
+24470 expect state card1 L16_C5
+24530 expect state p1b0c -1
+24530 expect state phi1b0c -1
+24530 expect state live1b0c -1
 24550 turn 3 1
-24570 expect state card1 L16_DIST
-24630 expect state p1b0d 63
-24630 expect state phi1b0d 127
-24630 expect state live1b0d 101
+24570 expect state card1 L16_C6
+24630 expect state p1b0d -1
+24630 expect state phi1b0d -1
+24630 expect state live1b0d -1
 24650 turn 3 1
 24670 expect state card1 L16_C7
 24730 expect state p1b0e -1

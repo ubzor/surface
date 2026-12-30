@@ -16,7 +16,7 @@
 3900 expect rms > -40
 # SEQ, ALGORITHM 2, EDIT: fluorescent lamp: the boiling water fades out under it, the level holds
 4000 btn 11
-4010 turn 1 2
+4010 turn 1 1
 4020 btn 6
 4021 btn 8
 4030 expect state snd0 fluorescent_lamp
