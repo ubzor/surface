@@ -14,7 +14,9 @@
 1800 keys 0x4000000
 1850 keys 0
 3900 expect rms > -40
-# SEQ, ALGORITHM 2, EDIT: fluorescent lamp: the boiling water fades out under it, the level holds
+# SEQ, ALGORITHM 2, EDIT: fluorescent lamp: the boiling water fades out under it; the lamp starts at the
+# ballast's floor hum (-46 .. -51 dB here: per-lamp -18 .. -30 dB under its full hum) while the starter
+# preheats, until the first surge (~450 ms on) - no cut: the mix never goes silent
 4000 btn 11
 4010 turn 1 1
 4020 btn 6
@@ -25,8 +27,8 @@
 4030 expect state swaps 0
 4080 expect rms > -45
 4100 expect state rings0 1
-4200 expect rms > -40
-4300 expect rms > -40
+4200 expect rms > -50
+4300 expect rms > -50
 4500 expect state ring0 0
 # lanes 2, 3, 4 dense too (OCT+, E4, G5)
 4600 btn 1

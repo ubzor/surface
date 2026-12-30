@@ -910,10 +910,12 @@ const QUICK = {
   sonar: { p: [["PERIOD", 30, 90], ["LEN", 20, 110]] },
   vent: { p: [["FLOW", 20, 110], ["BLADE", 20, 100]] },
   squeal: { p: [["AMOUNT", 20, 120], ["GRIT", 10, 100]] },
-  steam: { p: [["PRESSURE", 30, 120], ["SURGE", 20, 100]] }
+  steam: { p: [["PRESSURE", 30, 120], ["SURGE", 20, 100]] },
+  fluor: { p: [["FAULT", 0, 127]] }
 };   // geiger: a held engine (key 60 down while it runs); the steps move the count rate (~1.7 .. ~94 /s at
-     // C4 vel100). boil: the steps move the sites' rate (0.5 .. 30 bubbles/s per site at C4). FM static keeps no
-     // activity map: its parameters are set through the player's sliders
+     // C4 vel100). boil: the steps move the sites' rate (0.5 .. 30 bubbles/s per site at C4). fluor: a held
+     // engine too; the steps move the lamp's fault (FAULT 0 .. 127: a sound lamp .. one that cannot stay lit).
+     // FM static keeps no activity map: its parameters are set through the player's sliders
 const quick = [0, 1, 2, 3].map(() => ({ step: 7, cur: {}, timer: 0 }));
 function engName(k) { return layers[k].eng >= 0 ? S(M._txw_name(layers[k].eng)) : ""; }
 function pidOf(k, name) {                             // a parameter id of layer k's engine, by name (-1: none)

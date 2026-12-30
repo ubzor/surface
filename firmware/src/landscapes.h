@@ -89,12 +89,12 @@ static const uint8_t LS_LIN[LS_NLIN][17] = {   /* the place (0 .. 127) at the ke
     {0, 12, 19, 28, 37, 44, 54, 61, 68, 76, 86, 92, 99, 107, 116, 122, 127},
     {0, 26, 32, 37, 43, 49, 55, 59, 63, 67, 70, 76, 83, 90, 99, 111, 127},
 };
-#define LS_NQP 58u
-static const char *const LS_QP_NAME[LS_NQP] = {"RATE", "RATE", "SPUTTER", "FLOW", "RATE", "BURST", "AMOUNT", "RATE", "SEEDS", "SPEED", "PRESSURE", "SPEED", "DIST", "ENERGY", "SWARM", "FLOW", "WIND", "GUST", "ORIFICE", "RATE", "WIND", "GUST", "RATE", "AREA", "VOLUME", "CRASH", "RATE", "AREA", "FLOW", "ROAR", "HEIGHT", "CHOP", "INTENSITY", "COUNT", "ACTIVITY", "CHORUS", "COUNT", "ACTIVITY", "RATE", "MOIST", "SIZE", "ROAR", "DENSITY", "ENERGY", "LOAD", "CREAK", "AMOUNT", "RATE", "RATE", "RATE", "PERIOD", "LEN", "FLOW", "BLADE", "AMOUNT", "GRIT", "PRESSURE", "SURGE"};
+#define LS_NQP 59u
+static const char *const LS_QP_NAME[LS_NQP] = {"RATE", "RATE", "SPUTTER", "FLOW", "RATE", "BURST", "AMOUNT", "RATE", "SEEDS", "SPEED", "PRESSURE", "SPEED", "DIST", "ENERGY", "SWARM", "FLOW", "WIND", "GUST", "ORIFICE", "RATE", "WIND", "GUST", "RATE", "AREA", "VOLUME", "CRASH", "RATE", "AREA", "FLOW", "ROAR", "HEIGHT", "CHOP", "INTENSITY", "COUNT", "ACTIVITY", "CHORUS", "COUNT", "ACTIVITY", "RATE", "MOIST", "SIZE", "ROAR", "DENSITY", "ENERGY", "LOAD", "CREAK", "AMOUNT", "RATE", "RATE", "RATE", "PERIOD", "LEN", "FLOW", "BLADE", "AMOUNT", "GRIT", "PRESSURE", "SURGE", "FAULT"};
 static const uint8_t LS_QP_LH[LS_NQP][2] = {   /* each parameter's value at C4 (lo) and C6 (hi) */
-    {10, 120}, {20, 127}, {40, 127}, {5, 60}, {4, 105}, {20, 80}, {20, 120}, {30, 110}, {10, 127}, {20, 110}, {30, 100}, {20, 115}, {110, 25}, {40, 100}, {0, 127}, {40, 127}, {20, 127}, {20, 80}, {25, 110}, {0, 110}, {10, 127}, {30, 90}, {10, 127}, {30, 100}, {30, 110}, {40, 127}, {10, 127}, {60, 120}, {10, 127}, {0, 90}, {10, 127}, {30, 90}, {0, 127}, {1, 32}, {0, 127}, {0, 127}, {1, 16}, {0, 127}, {10, 120}, {20, 120}, {20, 100}, {30, 120}, {14, 127}, {60, 127}, {110, 15}, {15, 70}, {20, 127}, {20, 127}, {20, 127}, {15, 110}, {30, 90}, {20, 110}, {20, 110}, {20, 100}, {20, 120}, {10, 100}, {30, 120}, {20, 100},
+    {10, 120}, {20, 127}, {40, 127}, {5, 60}, {4, 105}, {20, 80}, {20, 120}, {30, 110}, {10, 127}, {20, 110}, {30, 100}, {20, 115}, {110, 25}, {40, 100}, {0, 127}, {40, 127}, {20, 127}, {20, 80}, {25, 110}, {0, 110}, {10, 127}, {30, 90}, {10, 127}, {30, 100}, {30, 110}, {40, 127}, {10, 127}, {60, 120}, {10, 127}, {0, 90}, {10, 127}, {30, 90}, {0, 127}, {1, 32}, {0, 127}, {0, 127}, {1, 16}, {0, 127}, {10, 120}, {20, 120}, {20, 100}, {30, 120}, {14, 127}, {60, 127}, {110, 15}, {15, 70}, {20, 127}, {20, 127}, {20, 127}, {15, 110}, {30, 90}, {20, 110}, {20, 110}, {20, 100}, {20, 120}, {10, 100}, {30, 120}, {20, 100}, {0, 127},
 };
-#define LS_NQUICK 41u
+#define LS_NQUICK 42u
 static const ls_quick_t LS_QUICK[LS_NQUICK] = {
     {"test", 0, 1, 0, 0, 0, 0, 0},
     {"drip", 0, 1, 0, 0, 0, 1, 0},
@@ -137,6 +137,7 @@ static const ls_quick_t LS_QUICK[LS_NQUICK] = {
     {"vent", 0, 2, 0, 0, 0, 52, 0},
     {"squeal", 0, 2, 0, 0, 0, 54, 0},
     {"steam", 0, 2, 0, 0, 0, 56, 0},
+    {"fluor", 0, 1, 0, 0, 0, 58, 0},
 };
 
 #endif

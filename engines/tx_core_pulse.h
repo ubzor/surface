@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Textura PULSE core: short force / pressure pulses played from a shape table (contact, click, spark, N-wave).
+/* Textura PULSE core: short force / pressure pulses played from a shape table (contact, click, spark, N-wave, noise).
  *
  * A pulse is a shape (TX_PULSE_N + 1 points, Q15) read at a rate set by its duration, with linear interpolation,
  * times an amplitude (Q15), added to the mix in Q23. 20 bytes per active pulse, ~6 ops per sample while it lasts.
@@ -9,7 +9,8 @@
 #include <stdint.h>
 #include "tx_core_math.h"
 
-enum { TX_PULSE_SHAPE_HERTZ = 0, TX_PULSE_SHAPE_RCOS = 1, TX_PULSE_SHAPE_NWAVE = 2, TX_PULSE_SHAPE_CLICK = 3 };
+enum { TX_PULSE_SHAPE_HERTZ = 0, TX_PULSE_SHAPE_RCOS = 1, TX_PULSE_SHAPE_NWAVE = 2, TX_PULSE_SHAPE_CLICK = 3,
+       TX_PULSE_SHAPE_NOISE = 4 };
 
 typedef struct {
     uint32_t pos;                  /* Q16 index into the shape; >= TX_PULSE_N << 16: done */

@@ -4,7 +4,8 @@
 
 #define DONE ((uint32_t)TX_PULSE_N << 16)
 
-TX_AUDIO_DATA static const int16_t *const SHAPES[4] = { TX_PULSE_HERTZ, TX_PULSE_RCOS, TX_PULSE_NWAVE, TX_PULSE_CLICK };
+TX_AUDIO_DATA static const int16_t *const SHAPES[5] = { TX_PULSE_HERTZ, TX_PULSE_RCOS, TX_PULSE_NWAVE, TX_PULSE_CLICK,
+                                                        TX_PULSE_NOISE };
 
 void tx_pulses_init(tx_pulses_t *b)
 {
@@ -31,7 +32,7 @@ void tx_pulse_start(tx_pulses_t *b, unsigned shape, uint32_t dur, int32_t amp_q1
     p->step = DONE / dur;                                    /* 32-bit division, per pulse */
     if (!p->step) p->step = 1;
     p->amp = (int16_t)amp_q15;
-    p->shape = (uint8_t)(shape & 3u);
+    p->shape = (uint8_t)(shape < 5u ? shape : 0u);
     p->wait = (uint16_t)(offset < 65535u ? offset : 65535u);
     p->age = ++b->clock;
 }

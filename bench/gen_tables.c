@@ -66,6 +66,18 @@ int main(int argc, char **argv)
     }
     fprintf(f, "/* click: fast rise, exponential decay */\n");
     row(f, "int16_t", "TX_PULSE_CLICK", v, PULSE_N + 1, 12);
+    {   /* noise: one realization of a band-limited random burst, sin-enveloped (the gas's breakdown at the
+         * lamp's strike, the ionization trying between the starter's clicks) */
+        unsigned rs = 0x1F2E3D4Cu;
+        for (i = 0; i <= PULSE_N; i++) {
+            double r;
+            rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5;
+            r = ((double)(rs >> 16) / 65536.0) * 2.0 - 1.0;  /* -1 .. 1 */
+            v[i] = (i == 0 || i == PULSE_N) ? 0 : lround(r * 0.7 * sin(M_PI * (double)i / PULSE_N) * lim);
+        }
+        fprintf(f, "/* noise: a band-limited random burst, sin-enveloped */\n");
+        row(f, "int16_t", "TX_PULSE_NOISE", v, PULSE_N + 1, 12);
+    }
     /* constants */
     fprintf(hdr, "\n/* log2 of the phase increment (2^32 / fs) of A4 = 440 Hz, Q16 */\n#define TX_LOG2_INC_A4 %ld\n\n",
             lround((32.0 + log2(440.0 / 44100.0)) * 65536.0));

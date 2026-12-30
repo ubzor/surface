@@ -13,6 +13,7 @@ extern const int16_t TX_PULSE_HERTZ[65];
 extern const int16_t TX_PULSE_RCOS[65];
 extern const int16_t TX_PULSE_NWAVE[65];
 extern const int16_t TX_PULSE_CLICK[65];
+extern const int16_t TX_PULSE_NOISE[65];
 
 /* log2 of the phase increment (2^32 / fs) of A4 = 440 Hz, Q16 */
 #define TX_LOG2_INC_A4 1661526
