@@ -909,7 +909,7 @@ const QUICK = {
   relay: { p: [["RATE", 15, 110]] },
   sonar: { p: [["PERIOD", 30, 90], ["LEN", 20, 110]] },
   vent: { p: [["FLOW", 20, 110], ["BLADE", 20, 100]] },
-  squeal: { p: [["AMOUNT", 20, 120], ["GRIT", 10, 100]] },
+  squeal: { p: [["AMOUNT", 20, 120], ["GRIT", 10, 100], ["GROWL", 0, 127]] },
   steam: { p: [["PRESSURE", 30, 120], ["SURGE", 20, 100]] },
   fluor: { p: [["FAULT", 0, 127]] }
 };   // geiger: a held engine (key 60 down while it runs); the steps move the count rate (~1.7 .. ~94 /s at

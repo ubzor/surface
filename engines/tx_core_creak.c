@@ -18,7 +18,7 @@ unsigned tx_creak_block(tx_creak_t *c, tx_rng_t *r, uint32_t f_hz, int32_t jit_q
     c->e += (gauss12(r) * 3 - c->e) >> 3;                    /* ~20 Hz one-pole at the block rate (x 3: SD ~1 after) */
     m = 32768 + (int32_t)(((int64_t)c->e * jit_q15) >> 12);
     if (m < 8192) m = 8192;
-    if (f_hz > 4000u) f_hz = 4000u;
+    if (f_hz > 8000u) f_hz = 8000u;   /* squeal's self-ring goes to 8 kHz (wood's creaks stay at 30-800 Hz) */
     inc = (uint32_t)(((uint64_t)f_hz * 97391u * (uint32_t)m) >> 15);
     if (!inc) return 0;
     for (;;) {
