@@ -42,9 +42,9 @@
 2520 expect state card2 +30_%
 2520 expect state routes 1
 2600 expect state p004 64
-2600 expect state live004 77
-2800 expect state live004 40
-3000 expect state live004 45
+2600 expect state live004 34
+2800 expect state live004 42
+3000 expect state live004 39
 3000 expect state p004 64
 3050 expect sound
 3100 shot

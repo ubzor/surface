@@ -33,7 +33,10 @@ static GR_BSS int32_t grd_rem[SC_N];             /* (the gap left, ms Q8) */
 
 /* the sounds' weights: family f, sound i at bits 2i .. 2i+1 */
 static const uint32_t GR_SW[LS_N] = {
-    0x000000u,      /* Artificial: all 0 (the flows, hums and statics ride no groove, the geiger's counts neither) */
+    0x000000u,      /* Signals: all 0 (the statics and pings ride no groove, the geiger's counts neither) */
+    0x000000u,      /* Electric: all 0 (the hums and clicks ride no groove) */
+    0x000000u,      /* Machinery: all 0 (the flows and squeals ride no groove) */
+    0x000000u,      /* Steam: all 0 (the flows ride no groove) */
     0x000150u,      /* Water: drops, cave drips, eaves 1; rain, lapping, brook, springs, falls, waves 0 */
     0x084266u,      /* Stones & sand: stones, ringing rocks, marbles, clinks 2; rockfall, gravel, minerals 1; sand,
                      * dune, friction 0 */

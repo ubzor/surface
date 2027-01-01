@@ -1,7 +1,7 @@
 # the Wood landscape's SOUND cards (sound_cards.h, the approved study): the trees SIZE, CREAK, PITCH, MOIST / DIST;
 # the green branch MOIST before PITCH; the trunk CREAK, PITCH, SIZE, DIST; the twigs underfoot SIZE, MOIST, WEIGHT,
 # DEPTH / DIST
-1700 turn 1 5
+1700 turn 1 8
 2000 btn 6
 2100 expect state landscape Wood
 2100 btn 13

@@ -2,7 +2,7 @@
 # FILTER (the mix's) / COMPRESSOR / GRAIN / REVERB with their ALGORITHM, CC on the lanes' channels and channel 5, NRPN. A few ids by number: they never
 # change ("p<hex id>": 0x008 = lane 1's first card, 0x435 = the mix's FILTER LOW PASS, 0x40B = GRAIN FREEZE, 0x411 = REVERB
 # MIX)
-1500 turn 1 1
+1500 turn 1 4
 1600 btn 6
 1700 btn 13
 1800 expect state run0 1

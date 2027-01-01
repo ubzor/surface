@@ -3,10 +3,10 @@
 # browser open, the chord rolls its lane alone. SAVE held undoes a roll
 1700 btn 13
 1800 expect state run0 1
-1900 expect state snd0 boiling_water
-1900 expect state snd1 fluorescent_lamp
-1900 expect state snd2 FM_static
-1900 expect state snd3 geiger_counter
+1900 expect state snd0 FM_static
+1900 expect state snd1 geiger_counter
+1900 expect state snd2 sonar_ping
+1900 expect state snd3 -
 1900 expect state pan0 64
 1900 expect state pan1 64
 1900 expect state cnt0 2
@@ -25,10 +25,10 @@
 2100 expect state toasthd RANDOM
 2100 expect state toast EVERYTHING
 2100 expect state sel 1
-3500 expect state snd0 wind
-3500 expect state snd1 waves_on_sand
-3500 expect state snd2 minerals
-3500 expect state snd3 crow
+3500 expect state snd0 gull
+3500 expect state snd1 minerals
+3500 expect state snd2 thunder_sheet
+3500 expect state snd3 crumpled_paper
 3500 expect state pan0 64
 3500 expect state pan1 64
 3500 expect state cnt0 2
@@ -36,7 +36,7 @@
 3500 expect state act0 1
 3500 expect state vol0 100
 3500 expect state vol1 100
-3500 expect state p411 34
+3500 expect state p411 38
 3500 expect state p403 10
 3500 expect state p430 0
 3500 expect state scene RANDOM
@@ -51,14 +51,14 @@
 3900 btn 0
 3920 btn 1
 4000 expect state toasthd LANE_2
-4000 expect state toast WIND_CHIMES
-4900 expect state snd0 wind
-4900 expect state snd1 wind_chimes
-4900 expect state snd2 minerals
-4900 expect state snd3 crow
+4000 expect state toast HEAVY_VENTILATION
+4900 expect state snd0 gull
+4900 expect state snd1 heavy_ventilation
+4900 expect state snd2 thunder_sheet
+4900 expect state snd3 crumpled_paper
 4900 expect state sel 2
 4900 expect state browser 2
-4900 expect state brkept wind_chimes
+4900 expect state brkept heavy_ventilation
 4900 expect state vol1 100
 4900 expect state cnt1 1
 5000 btn 8
@@ -66,6 +66,6 @@
 # SAVE held: the lane's roll undone
 5200 press 9
 6000 release 9
-6900 expect state snd1 waves_on_sand
+6900 expect state snd1 minerals
 6900 expect state toasthd UNDO:_BACK
 7000 end

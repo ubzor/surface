@@ -13,8 +13,8 @@
 #                                12 swell, 13 abyss, 14 halo, 15 mirage (beyond the real place; their levels measured
 #                                with them: pr_level.py --fx)
 #   lane: C:sound  nN aN rR pN vN [m]   or  -   (no sound)
-#     C   the family: G Artificial, W Water, S Stones & sand, I Ice & glass, F Fire, D Wood, A Wind,
-#         T Storm, X Insects, B Songbirds, Y Wild birds; the sound by its name there
+#     C   the family: R Signals, E Electric, M Machinery, V Steam, W Water, S Stones & sand, I Ice & glass,
+#         F Fire, D Wood, A Wind, T Storm, X Insects, B Songbirds, Y Wild birds; the sound by its name there
 #     nN  HOW MANY 0 .. 6 (0: loaded, not playing), aN HOW ACTIVE key 0 .. 8 (presets start sparse: quiet start)
 #     rR  its place in the mix: F foreground, M midground, B background (pr_level.py: -6 / -12 dB under F), or a
 #         number of dB under the foreground (r-8)

@@ -2,7 +2,7 @@
 # ROAR, BURSTY, DIST; kindling and leaves MOIST first; the fireplace's ROAR third; embers MOIST, WOOD, BURSTY, DIST /
 # SIZE; the torch ROAR first; the flame (the candle) FLOW, DRAUGHT, SPUTTER, SLOPE / DIST. No general card (EXTRA,
 # SPACING, DEPTH do nothing on a fire)
-1700 turn 1 4
+1700 turn 1 7
 2000 btn 6
 2100 expect state landscape Fire
 2100 btn 13

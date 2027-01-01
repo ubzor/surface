@@ -6,9 +6,9 @@
 600 expect rms < -90
 2000 expect state splash 0
 2000 expect state page LANDSCAPE
-2000 expect state landscape Artificial
-2000 expect state lane0 boil
-2000 expect state snd0 boiling_water
+2000 expect state landscape Signals
+2000 expect state lane0 fmstatic
+2000 expect state snd0 FM_static
 2000 expect state run0 0
 2000 expect rms < -90
 2100 btn 13

@@ -50,7 +50,7 @@
 4420 expect state toasthd UNDO:_BACK
 4420 expect state toast U03_STILL_DAWN
 4900 expect state scene U03_STILL_DAWN
-4900 expect state landscape Artificial
+4900 expect state landscape Signals
 4900 expect state routes 1
 4900 expect state vol0 80
 4900 expect state bpm10 1000
@@ -60,7 +60,7 @@
 5000 midi 0xC0 30 0
 5600 midi 0xC0 102 0
 6200 expect state scene U03_STILL_DAWN
-6200 expect state landscape Artificial
+6200 expect state landscape Signals
 6200 expect state routes 1
 6200 expect state vol0 80
 6200 expect state p411 100

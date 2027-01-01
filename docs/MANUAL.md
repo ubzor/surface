@@ -55,13 +55,13 @@ Every feature in a line or two. Each one links to its full description.
 
 | | |
 | --- | --- |
-| **Landscapes** | Eleven places to start from: Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds, Wild birds and Artificial. Pick one and its sounds come onto the lanes, ready to play. [More](#6-presets-landscapes-and-scenes) |
+| **Landscapes** | Fourteen places to start from: Signals, Electric, Machinery, Steam, Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds and Wild birds. Pick one and its sounds come onto the lanes, ready to play. [More](#6-presets-landscapes-and-scenes) |
 | **Four lanes** | Four sounds at once, any sound on any lane (the same one on two lanes too). Each lane has HOW MANY, HOW ACTIVE, a volume, a pan and a mute. [More](#2-the-idea-landscapes-lanes-and-clouds) |
-| **112 sounds in 11 families** | Rain, brooks, waves, drips, stones, gravel, sand, minerals, ice, glass, fire, sparks, wood, wind, chimes, thunder, insects, twenty birds and nine artificial sounds (from boiling water to a steam vent). Every one computed live, each with its own controls. [More](#5-the-sounds) |
+| **112 sounds in 14 families** | Rain, brooks, waves, drips, stones, gravel, sand, minerals, ice, glass, fire, sparks, wood, wind, chimes, thunder, insects, twenty birds and nine artificial sounds (from boiling water to a steam vent). Every one computed live, each with its own controls. [More](#5-the-sounds) |
 | **HOW MANY and HOW ACTIVE** | Two rows of white keys: how many sources play (off, 1, 2, 4, 10, 19 or 32) and how often they sound (rare to busy). [More](#your-first-sound) |
 | **Mute** | Hold a lane's black key: the lane goes silent but keeps playing, so it comes back at once. Tap the last black key (F#5) to mute every lane at once. [More](#the-keys) |
 | **The sound browser** | SEQ lists every sound by family. Turn to one and you hear it on the lane before you keep it. [More](#the-sound-browser-sounds) |
-| **Presets, scenes and undo** | 110 factory presets in eleven families, 16 slots of your own, the eleven landscapes as starting points. Hold SAVE to undo a load. [More](#6-presets-landscapes-and-scenes) |
+| **Presets, scenes and undo** | 110 factory presets in eleven families, 16 slots of your own, the fourteen landscapes as starting points. Hold SAVE to undo a load. [More](#6-presets-landscapes-and-scenes) |
 | **The effects chain** | Compressor, drive (five types), filter (a high-pass into a low-pass), grain delay (from a plain echo to an evolving cloud) and reverb (eight spaces, shimmer). [More](#7-the-effects) |
 | **PERFORM** | One page to play the effects live: HIGH PASS, LOW PASS, DELAY MIX and REVERB MIX. [More](#perform) |
 | **8 LFOs** | Twelve shapes, from a sine to gusts and chaos, free or synced to the tempo. [More](#lfo-lfo-phase-lfo-level) |
@@ -139,7 +139,7 @@ The screen shows one page at a time, with four cards, one for each of the knobs 
 
 Turn **PRESETS**: the presets list opens. **F001 to F110** are the factory presets, in eleven families (RAIN, STORM,
 COAST, RIVER & LAKE, FOREST, MEADOW, NIGHT, FIRE, STONE & SAND, ICE & WINTER, DREAMS). **U01 to U16** are your own.
-**L01 to L10** are the ten landscapes. Turning only moves the cursor; press **EDIT** to load the preset under it: the
+**L01 to L14** are the fourteen landscapes. Turning only moves the cursor; press **EDIT** to load the preset under it: the
 list closes and LOADED with the preset's name shows for a moment. **HOME** closes the list without loading.
 
 Loaded one by mistake? Hold **SAVE** for a moment to go back to what you had. Hold it again to return.
@@ -200,7 +200,7 @@ on every sound.
 **No two events alike.** Every drop is a little bigger or smaller, every stone strikes at another spot, every call
 comes a little earlier or later. The timing is never an even beat, and the cloud never loops.
 
-**A landscape is a place to start.** The eleven landscapes are the eleven families of sounds. Load one and its sounds come
+**A landscape is a place to start.** The fourteen landscapes are the fourteen families of sounds. Load one and its sounds come
 onto the lanes. From there you can put any sound on any lane, from any family, and save the result as a preset.
 
 **One page, four knobs.** The screen shows one page at a time, with four cards drawn as rows from K1 at the top to K4
@@ -763,7 +763,7 @@ Any sound can go on any lane, from any family, and the same sound on two lanes t
 ![The presets list: the FOREST family, the cursor on F041 DAWN CHORUS](manual/img/presets.png)
 
 **PRESETS** opens the list, on the preset that plays. It is one list: the eleven factory families (F001 to F110), then
-USER (your presets, once you have saved one), then LANDSCAPES (L01 to L10).
+USER (your presets, once you have saved one), then LANDSCAPES (L01 to L14).
 
 - **PRESETS**, **ALGORITHM** or **K1** moves the cursor. Nothing loads while you turn.
 - **SELECT** jumps a family.
@@ -812,7 +812,7 @@ footer says **ALL 16 USED: REPLACES U01**. The factory presets are never written
 
 ## 5. The sounds
 
-Textura has **112 sounds** in **11 families**. Each family is also a landscape. Any sound can go on any lane ([the sound browser](#the-sound-browser-sounds)), and every sound has its own cards on its [SOUND](#sound) pages: up to eight, four on a page. The cards are the source's own physical controls: a drop's size, a fire's moisture, a bird's excitement.
+Textura has **112 sounds** in **14 families**. Each family is also a landscape. Any sound can go on any lane ([the sound browser](#the-sound-browser-sounds)), and every sound has its own cards on its [SOUND](#sound) pages: up to eight, four on a page. The cards are the source's own physical controls: a drop's size, a fire's moisture, a bird's excitement.
 
 Behind the sounds are **engines**: one engine can make several sounds, each with its own setting (a campfire and a bonfire are the same fire engine, at a different size). Sounds that share an engine share their cards, so this chapter describes each engine once, with a picture of its SOUND page.
 
@@ -834,19 +834,167 @@ In PLAY mode a key sets the size or pitch of the events, so a sound keeps its ch
 
 | Family | Sounds | Engines |
 | --- | --- | --- |
-| **[Water](#51-water)** (10) | rain on water, lake lapping, water drops, cave drips, eaves dripping, brook, bubbling spring, waterfall, waves on sand, waves on shingle | Rain on water, Waves, Water drops, Drips, Streams |
-| **[Stones & sand](#52-stones--sand)** (10) | stones, rockfall, ringing rocks, gravel, marbles, sand, singing dune, minerals, stone friction, stone clinks | Stones, Rockfall, Ringing rocks, Gravel, Marbles, Sand, Singing dune, Minerals, Stone friction, Stone clinks |
-| **[Ice & glass](#53-ice--glass)** (10) | icicles, ice in a glass, frost tinkling, snow underfoot, lake ice, frozen lake booming, thin ice underfoot, glass pane, bottles, shards settling | Ice, Lake ice, Glass |
-| **[Fire](#54-fire)** (10) | campfire, bonfire, fireplace, embers, kindling, pine fire, leaves, paper, torch, flame, sparks | Fire, Flame, Sparks |
-| **[Wood](#55-wood)** (9) | spruce, pine, maple, oak, green branch, tree trunk, twigs underfoot, rain stick, crumpled paper | Wood, Rain stick, Crumpled paper |
-| **[Wind](#56-wind)** (11) | wind, breeze in grass, wind in pines, leafy trees, open moor, sea wind, ridge gale, gusty autumn, winter storm, desert wind, wind chimes | Wind, Wind chimes |
-| **[Storm](#57-storm)** (12) | rain on water, rain on a roof, storm, thunder, ridge gale, winter storm, hail on a roof, hail on a car, hail in leaves, sleet on a window, thunder sheet, spring echo | Rain on water, Rain and hail on surfaces, Storm, Thunder, Wind, Thunder sheet, Spring echo |
-| **[Insects](#58-insects)** (11) | field cricket, tree cricket, mole cricket, cicada, small cicada, cicada chorus, katydid, grasshopper, honeybee, bumblebee, cicada up close | Crickets, Cicadas, Katydids and grasshoppers, Bees, Cicada up close |
-| **[Songbirds](#59-songbirds)** (10) | songbird, blackbird, song thrush, nightingale, robin, wren, hermit thrush, skylark, wood thrush, reed warbler | Songbirds |
-| **[Wild birds](#510-wild-birds)** (10) | chirper, crow, gull, curlew, oystercatcher, cuckoo, woodpecker, wood pigeon, nightjar, bittern | Wild birds |
-| **[Artificial](#511-artificial)** (9) | boiling water, fluorescent lamp, FM static, geiger counter, heavy ventilation, metal squeal, relay click, sonar ping, steam vent | Boiling water, Fluorescent lamp, FM static, Geiger counter, Heavy ventilation, Metal squeal, Relay click, Sonar ping, Steam vent |
+| **[Signals](#51-signals)** (3) | FM static, geiger counter, sonar ping | FM static, Geiger counter, Sonar ping |
+| **[Electric](#52-electric)** (2) | fluorescent lamp, relay click | Fluorescent lamp, Relay click |
+| **[Machinery](#53-machinery)** (2) | heavy ventilation, metal squeal | Heavy ventilation, Metal squeal |
+| **[Steam](#54-steam)** (2) | boiling water, steam vent | Boiling water, Steam vent |
+| **[Water](#55-water)** (10) | rain on water, lake lapping, water drops, cave drips, eaves dripping, brook, bubbling spring, waterfall, waves on sand, waves on shingle | Rain on water, Waves, Water drops, Drips, Streams |
+| **[Stones & sand](#56-stones--sand)** (10) | stones, rockfall, ringing rocks, gravel, marbles, sand, singing dune, minerals, stone friction, stone clinks | Stones, Rockfall, Ringing rocks, Gravel, Marbles, Sand, Singing dune, Minerals, Stone friction, Stone clinks |
+| **[Ice & glass](#57-ice--glass)** (10) | icicles, ice in a glass, frost tinkling, snow underfoot, lake ice, frozen lake booming, thin ice underfoot, glass pane, bottles, shards settling | Ice, Lake ice, Glass |
+| **[Fire](#58-fire)** (10) | campfire, bonfire, fireplace, embers, kindling, pine fire, leaves, paper, torch, flame, sparks | Fire, Flame, Sparks |
+| **[Wood](#59-wood)** (9) | spruce, pine, maple, oak, green branch, tree trunk, twigs underfoot, rain stick, crumpled paper | Wood, Rain stick, Crumpled paper |
+| **[Wind](#510-wind)** (11) | wind, breeze in grass, wind in pines, leafy trees, open moor, sea wind, ridge gale, gusty autumn, winter storm, desert wind, wind chimes | Wind, Wind chimes |
+| **[Storm](#511-storm)** (12) | rain on water, rain on a roof, storm, thunder, ridge gale, winter storm, hail on a roof, hail on a car, hail in leaves, sleet on a window, thunder sheet, spring echo | Rain on water, Rain and hail on surfaces, Storm, Thunder, Wind, Thunder sheet, Spring echo |
+| **[Insects](#512-insects)** (11) | field cricket, tree cricket, mole cricket, cicada, small cicada, cicada chorus, katydid, grasshopper, honeybee, bumblebee, cicada up close | Crickets, Cicadas, Katydids and grasshoppers, Bees, Cicada up close |
+| **[Songbirds](#513-songbirds)** (10) | songbird, blackbird, song thrush, nightingale, robin, wren, hermit thrush, skylark, wood thrush, reed warbler | Songbirds |
+| **[Wild birds](#514-wild-birds)** (10) | chirper, crow, gull, curlew, oystercatcher, cuckoo, woodpecker, wood pigeon, nightjar, bittern | Wild birds |
 
-### 5.1 Water
+### 5.1 Signals
+
+The dial and the detectors: an FM receiver on empty air, a geiger counter's counts, a sonar's pings. This is the landscape the FM-1 starts on.
+
+| Sound | Engine |
+| --- | --- |
+| FM static | FM static |
+| geiger counter | Geiger counter |
+| sonar ping | Sonar ping |
+
+#### FM static
+
+An FM receiver on an empty part of the dial. A held key is one receiver on, at its place on the dial (F3 .. G5 = 87.5 .. 108 MHz); release turns it off (idle is exact silence). What an empty channel carries: the receiver's hiss, the outside interference's crackle in bursts, and the squelch's barks when the loudest bursts break through the gate.
+
+| Card | What it does |
+| --- | --- |
+| **HISS** | The receiver's noise floor: the hiss's level (log; 0 = off .. 127 = full) |
+| **CRACKLE** | The outside interference: the crackle bursts' rate, live for the receivers on (0 = none .. ~24 /s) |
+| **SQUELCH** | The muting gate: 0 = off (always open) .. 127 = the threshold above the noise floor (only the loudest bursts break through: the barking) |
+| **BRIGHT** | The receiver's filter: muffled .. bright (the hiss's band centre, 700 .. 9000 Hz) |
+
+#### Geiger counter
+
+A Geiger counter. A held key is one radioactive source in the tube, and every count it records is a click: the counts
+are the source's activity, random in time (a Poisson process). The note is the source's activity (x2 per octave up),
+and the press's velocity holds the source close to the window - the counter gets faster, not louder. Two held keys
+superpose as in a real counter: the observed rate is the sum of the sources' rates. With **DEAD** on, the tube is
+blind for a short time after every recorded count, so at high total rates the counting saturates and the crackle
+breaks into a slower, more regular pulse. Let go and the source is out: the counting stops at once (a Geiger counter
+has no tail).
+
+![Geiger counter: its SOUND page](manual/img/eng-geiger.png)
+
+| Card | What it does |
+| --- | --- |
+| **TONE** | The clicker: the dry electronics tick (low) .. the same click through the counter's body, a band at ~1.5 kHz (high) |
+| **DEAD** | The tube's dead time: off .. 20 ms. After each recorded count the tube is blind; at high rates the observed rate saturates |
+| **SCATTER** | Click to click, the click's own height: all alike .. +-6 dB of spread |
+| **DRIFT** | The unsealed source: the count rate wanders on its own: steady .. +-50 % over ~12 s |
+
+The count rate itself is not a card: RATE is moved by HOW MANY and HOW ACTIVE (the activity keys), the note and the
+press's velocity on top.
+
+#### Sonar ping
+
+An active sonar: short constant-frequency pings into the water, the direct return and the echoes off the bottom and the objects. A held key is one pinger (up to 8 at once), pinging every PERIOD; the key's note is the ping's frequency (C4 = 500 Hz). A press pings at once; release leaves the pings already in flight to play out to the end (the sound is in the water, it does not cut).
+
+| Card | What it does |
+| --- | --- |
+| **PERIOD** | The ping period while a key is held: 0.2 .. 4 s |
+| **LEN** | The pulse's length: 20 .. 500 ms |
+| **ECHO** | The echoes: 0 .. 3 copies at the GAP spacing, each -12 dB under the previous |
+| **GAP** | The echo spacing: 80 .. 600 ms |
+
+### 5.2 Electric
+
+The electricity's own sounds: a lamp on its ballast, a relay's contacts.
+
+| Sound | Engine |
+| --- | --- |
+| fluorescent lamp | Fluorescent lamp |
+| relay click | Relay click |
+
+#### Fluorescent lamp
+
+A fluorescent tube on a magnetic ballast with a starter. A key switches one lamp on (up to 8 at once); each lamp buzzes at its own frequency, flickers chaotically, fails and re-strikes. The lamp never goes fully silent while powered: the ballast keeps its floor hum, the arc surges and dips, and the starter's attempts end in a cascade of surges when they strike.
+
+| Card | What it does |
+| --- | --- |
+| **AGE** | The lamp's age: preheat 60 ms .. 1 s, starter clicks 1 .. 3, the sag rate; at the top the sags run to the ballast's floor |
+| **FLICKER** | The chaotic glow: 0 = steady .. +-50 %; the steady-state surges' rate, plus the sags' depth |
+| **RING** | The high cluster (one tone per lamp): off .. -4 dB under the buzz |
+| **HARMONICS** | The buzz's brightness: the upper lines from -12 dB to +6 dB around the measured shape |
+| **FAULT** | The faulty lamp: it flickers out while lit (never fully silent) and the starter re-strikes it: 0 = sound .. 127 = it cannot stay lit |
+
+#### Relay click
+
+An electromechanical relay (an automation's contactor) switching on and off. A held key is one relay (up to 8 at once), cycling at its own rate: the key's note is the relay's speed (higher notes cycle faster). One cycle is the armature's travel: the sharp make snap, then the softer break snap. Worn contacts rebound before seating; the make click also kicks the housing's ring.
+
+| Card | What it does |
+| --- | --- |
+| **RATE** | The reference relay's cycle rate (C4): 0.5 .. 20 /s (keys x2 per octave up) |
+| **GAP** | The make click to the break click: 4 .. 60 ms |
+| **TONE** | The housing's ring (~2.8 kHz, the plastic body): 0 = dry snaps alone .. the full clack |
+| **CHATTER** | Worn contacts: 0 .. 40 % of cycles, a bounce click ~2 ms after the make |
+
+### 5.3 Machinery
+
+Moving metal: a fan's airflow, a bearing's squeal.
+
+| Sound | Engine |
+| --- | --- |
+| heavy ventilation | Heavy ventilation |
+| metal squeal | Metal squeal |
+
+#### Heavy ventilation
+
+A heavy axial extractor fan: the air moving past the grille, the blade-pass pulses, the rotor's low hum. A held key is one fan (up to 8 at once); release turns the fan off at once (idle is exact silence). The key's note is the blade-pass frequency (F3 = 8 Hz .. G5 = 64 Hz).
+
+| Card | What it does |
+| --- | --- |
+| **FLOW** | The air's level: how much air the fan moves (and how loud the bed is) |
+| **BLADE** | The blade-pass: how hard each blade pulses the air: 0 = smooth .. the full wobble |
+| **HUM** | The rotor's hum: the motor's electrical tone at the rotation frequency (and its 2nd) |
+
+#### Metal squeal
+
+Metal rubbing metal: the bearing's squeal, the friction's self-ring. A held key is one squealing contact (up to 8 at once); the contact self-oscillates at its own resonances, so the tone is sustained, not pinged. On release the contact keeps rubbing for a moment (the ring glides down) then stops.
+
+| Card | What it does |
+| --- | --- |
+| **AMOUNT** | The contact's pressure: how strong each squeal is (0 = the contact rubs nothing) |
+| **GRIT** | How often the contact slips: rare squeals .. constant rubbing |
+| **GROWL** | The low grinding bed under the squeal: clean .. rumbly |
+
+### 5.4 Steam
+
+Heat under pressure: a liquid at the boil, a venting steam jet.
+
+| Sound | Engine |
+| --- | --- |
+| boiling water | Boiling water |
+| steam vent | Steam vent |
+
+#### Boiling water
+
+Boiling liquid. A key press makes a nucleation site gulp (a burst of bubbles); a held key keeps bubbling at its rate, the rate surging. Each key is a bubble size: the higher the key, the smaller the bubbles and the higher their pitch. Dense boiling saturates into a bed; sparse boiling is individual gurgles.
+
+| Card | What it does |
+| --- | --- |
+| **SIZE** | The bubble radius at C4: 0.5 .. 32 mm (pitch 6.5 kHz .. 100 Hz; keys: a semitone smaller each) |
+| **VISCOSITY** | The liquid: 0 = water .. 127 = viscous: the bubbles bigger and rarer, the bed quieter |
+| **RATE** | Bubbles per second per site while a key is held: 0.5 .. 30 |
+| **SPREAD** | The bubble size law: many big bubbles .. mostly small |
+| **SURGE** | The boil's surges: a steady rate .. surging |
+
+#### Steam vent
+
+Steam venting under pressure: the jet's hiss, the whistle of the escape's edge, the low air under the steam, and the slow surges as the pressure breathes. A held key is one steam jet (up to 8 at once); release closes the valve (the steam's own ~50 ms tail). The key's note is the jet's pitch.
+
+| Card | What it does |
+| --- | --- |
+| **PRESSURE** | The pressure behind the valve: the jet's level (hiss, whistle and whoosh) |
+| **SURGE** | The pressure's breathing: how deep the jet's slow surges go: 0 = steady .. the full lulls |
+
+### 5.5 Water
 
 Rain falling on water, drops, drips, brooks, springs, a waterfall, waves and a lake's lapping. Every drop rings a small air bubble under the surface: that ringing is what makes water sound like water.
 
@@ -963,7 +1111,7 @@ The cards come in the order that matters most for each sound:
 - bubbling spring: SIZE, SURFACE, SPREAD, GURGLE, ROAR, DIST
 - waterfall: ROAR, SIZE, DIST, SURFACE, SPREAD, GURGLE
 
-### 5.2 Stones & sand
+### 5.6 Stones & sand
 
 Stones knocking, a rockfall, ringing rocks, gravel, marbles rolling, sand pouring, a singing dune and the clink and scrape of minerals.
 
@@ -1131,7 +1279,7 @@ Pieces of stone clinking against each other or on the ground, played freely from
 | **CLUMP** | The timing: at random .. in runs and quiet spells |
 | **ROOM** | The space: dry .. a long tail |
 
-### 5.3 Ice & glass
+### 5.7 Ice & glass
 
 Icicles, ice in a glass, frost, snow underfoot, a frozen lake's cracks and booms, and glass: a pane, bottles, shards.
 
@@ -1215,7 +1363,7 @@ The cards come in the order that matters most for each sound:
 - bottles: SIZE, RING, CLUMPS, DIST
 - shards settling: SIZE, RING, ENERGY, BOUNCE, DIST
 
-### 5.4 Fire
+### 5.8 Fire
 
 Fires of every size, from a candle flame to a bonfire: the roar of the flames, the crackle and pop of the wood, and electric sparks.
 
@@ -1285,7 +1433,7 @@ Electric sparks jumping a gap: sharp ticks and cracks, and the fizz of a corona.
 | **CORONA** | The corona's fizz: none .. loud |
 | **BODY** | What it jumps to: free air (a dry tick) .. a small metal object (ringing) |
 
-### 5.5 Wood
+### 5.9 Wood
 
 Wood under strain: branches and trunks that creak and snap, twigs underfoot, a rain stick and crumpled paper.
 
@@ -1354,7 +1502,7 @@ A sheet crushed in the hand: foil, paper, dry leaves or snow, each its own crack
 | **CLUSTER** | How the clicks bunch: one by one .. in clusters |
 | **SIZE** | The sheet's size: bigger is lower |
 
-### 5.6 Wind
+### 5.10 Wind
 
 Wind in grass, pines and leafy trees, over a moor, the sea, a ridge and a desert, and wind chimes.
 
@@ -1413,7 +1561,7 @@ Tubes hanging in the wind, struck by a clapper as it gusts.
 | **MATERIAL** | The tubes: aluminium (a long ring) .. glass .. bamboo (short, woody) |
 | **CLAPPER** | The clapper: soft (felt, wood: dark) .. hard (metal: bright) |
 
-### 5.7 Storm
+### 5.11 Storm
 
 Rain on water and on roofs, a whole storm, thunder, hail, sleet, gales, and two old studio sounds: a thunder sheet and a spring echo.
 
@@ -1515,7 +1663,7 @@ The echoes of a long metal spring: each echo a descending, laser-like chirp.
 | **DECAY** | How long it rings: a short splash .. a long rattle |
 | **CHIRP** | Each echo: a click .. a long falling chirp |
 
-### 5.8 Insects
+### 5.12 Insects
 
 Crickets, cicadas, katydids, grasshoppers and bees. Each insect sings its own rhythm: HOW ACTIVE sets how much it sings, never how fast.
 
@@ -1628,7 +1776,7 @@ One cicada, close, with all the parts of its song to shape, played freely from t
 | **DIST** | How far away: close (low) .. far (high). Far is quieter and darker. |
 | **PHRASE** | The song's pulses: steady .. pulsing fast |
 
-### 5.9 Songbirds
+### 5.13 Songbirds
 
 Ten songbirds, each singing its own songs: phrases that vary, repeat and answer each other.
 
@@ -1664,7 +1812,7 @@ Sounds: songbird, blackbird, song thrush, nightingale, robin, wren, hermit thrus
 | **VARIETY** | The repertoire: few song types, repeated .. many, rarely repeated |
 | **EXCITE** | Excitement: calm .. excited (shorter pauses, louder, more answers) |
 
-### 5.10 Wild birds
+### 5.14 Wild birds
 
 Ten other birds by their calls: a crow's caws, a gull, a curlew's bubbling, a cuckoo, a woodpecker's drumming, a nightjar's churr, a bittern's boom.
 
@@ -1726,44 +1874,6 @@ The cards come in the order that matters most for each sound:
 - nightjar: SIZE, DEPTH, DIST, VARY, RATE, CHURR, SWITCH, EXCITE
 - bittern: SIZE, DEPTH, DIST, VARY, TEMPO, BOOMS, EXCITE
 
-### 5.11 Artificial
-
-Not nature: instruments and devices. This is the family the new sounds come into.
-
-| Sound | Engine |
-| --- | --- |
-| boiling water | Boiling water |
-| fluorescent lamp | Fluorescent lamp |
-| FM static | FM static |
-| geiger counter | Geiger counter |
-| heavy ventilation | Heavy ventilation |
-| metal squeal | Metal squeal |
-| relay click | Relay click |
-| sonar ping | Sonar ping |
-| steam vent | Steam vent |
-
-#### Geiger counter
-
-A Geiger counter. A held key is one radioactive source in the tube, and every count it records is a click: the counts
-are the source's activity, random in time (a Poisson process). The note is the source's activity (x2 per octave up),
-and the press's velocity holds the source close to the window - the counter gets faster, not louder. Two held keys
-superpose as in a real counter: the observed rate is the sum of the sources' rates. With **DEAD** on, the tube is
-blind for a short time after every recorded count, so at high total rates the counting saturates and the crackle
-breaks into a slower, more regular pulse. Let go and the source is out: the counting stops at once (a Geiger counter
-has no tail).
-
-![Geiger counter: its SOUND page](manual/img/eng-geiger.png)
-
-| Card | What it does |
-| --- | --- |
-| **TONE** | The clicker: the dry electronics tick (low) .. the same click through the counter's body, a band at ~1.5 kHz (high) |
-| **DEAD** | The tube's dead time: off .. 20 ms. After each recorded count the tube is blind; at high rates the observed rate saturates |
-| **SCATTER** | Click to click, the click's own height: all alike .. +-6 dB of spread |
-| **DRIFT** | The unsealed source: the count rate wanders on its own: steady .. +-50 % over ~12 s |
-
-The count rate itself is not a card: RATE is moved by HOW MANY and HOW ACTIVE (the activity keys), the note and the
-press's velocity on top.
-
 ## 6. Presets, landscapes and scenes
 
 A preset (a scene) is everything a place is: the four lanes' sounds, their HOW MANY, HOW ACTIVE, playing or stopped,
@@ -1772,12 +1882,12 @@ and the groove. With PRESETS CHANGE TEMPO at YES, the tempo too.
 
 ### Landscapes
 
-The eleven landscapes are the eleven families: **Water**, **Stones & sand**, **Ice & glass**, **Fire**, **Wood**, **Wind**,
-**Storm**, **Insects**, **Songbirds**, **Wild birds** and **Artificial**. A landscape puts its sounds on the lanes as a starting point.
+The fourteen landscapes are the fourteen families: **Signals**, **Electric**, **Machinery**, **Steam**, **Water**, **Stones & sand**,
+**Ice & glass**, **Fire**, **Wood**, **Wind**, **Storm**, **Insects**, **Songbirds** and **Wild birds**. A landscape puts its sounds on the lanes as a starting point.
 Two ways to load one:
 
 - On the home page, turn **ALGORITHM** (the footer names the landscape) and press **EDIT**. HOME keeps what plays.
-- In the presets list, at the end: **LANDSCAPES**, L01 to L11.
+- In the presets list, at the end: **LANDSCAPES**, L01 to L14.
 
 If the lanes were playing, the new landscape plays at once.
 
@@ -2081,13 +2191,13 @@ well as computers.
 
 | | |
 | --- | --- |
-| **Sound** | Physical models computed live, no samples: 112 sounds in 11 families, played as clouds of events; no two events alike |
+| **Sound** | Physical models computed live, no samples: 112 sounds in 14 families, played as clouds of events; no two events alike |
 | **Lanes** | 4 at once, any sound on any lane; HOW MANY (off, 1, 2, 4, 10, 19, 32), HOW ACTIVE (9 steps), volume, pan, mute |
 | **Audio** | 44.1 kHz, integer processing, 256-frame blocks (5.8 ms), the work shared over both of the FM-1's processor cores; output limiter |
 | **Effects** | COMPRESSOR → DRIVE (5 types) → FILTER (high-pass into low-pass, 12 / 18 / 24 dB) → GRAIN DELAY (20 ms to 2 s, up to 30 grains, freeze) → REVERB (8 types, shimmer) → M/S (mid, side, width, mono) → limiter |
 | **Modulation** | 8 LFOs (12 shapes, free or synced), 2 envelopes, 2 envelope followers, a 16-slot matrix, learn |
 | **Groove** | 244 pulse types, a role per lane |
-| **Presets** | 110 factory (F001–F110), 16 user (U01–U16), 10 landscapes (L01–L10); undo / redo |
+| **Presets** | 110 factory (F001–F110), 16 user (U01–U16), 14 landscapes (L01–L14); undo / redo |
 | **Tempo** | 40–240 BPM; tap tempo on PLAY and REC |
 | **Keys** | 27 keys, F3–G5: LANDSCAPE mode (lanes, HOW MANY, HOW ACTIVE, mute, mute all) and PLAY mode (pitched, ±2 octaves, 11 scales, ±24 semitones) |
 | **Outputs** | Stereo headphone jack (MASTER); USB audio, stereo 16-bit, 44.1 or 48 kHz |

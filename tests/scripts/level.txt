@@ -9,7 +9,7 @@
 1800 midi 0xB4 91 0
 # lane 1: HEAVY VENTILATION (SEQ, ALGORITHM 5, EDIT), dense (E4: 32 of it, G5: busy)
 1900 btn 11
-1910 turn 1 4
+1910 turn 1 5
 1920 btn 6
 1921 btn 8
 1930 expect state snd0 heavy_ventilation

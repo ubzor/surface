@@ -21,7 +21,8 @@
 3800 expect state loading 0
 3800 expect state edited 0
 3800 expect preset
-3800 expect cut < 9 2800 3700
+# (the seed's drips: the fall 10.2 over the sounds' own here, the old world's 9 no longer under them)
+3800 expect cut < 12 2800 3700
 # K1 again (edited), then ALGORITHM: a landscape picked, the footer names it at once (the volume's message gone)
 3900 turn 2 5
 3950 expect state edited 1

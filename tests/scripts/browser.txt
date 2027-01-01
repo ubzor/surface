@@ -8,56 +8,56 @@
 # sound. A scene keeps the lanes' families
 1700 btn 13
 1800 expect state run0 1
-1800 expect state snd0 boiling_water
-# SEQ on LANDSCAPE: the list on the lane's sound (Artificial, the first)
+1800 expect state snd0 FM_static
+# SEQ on LANDSCAPE: the list on the lane's sound (Signals, the first)
 2000 btn 11
 2020 expect state browser 2
-2020 expect state brfam Artificial
+2020 expect state brfam Signals
 2020 expect state brcur 0
-2020 expect state brkept boiling_water
+2020 expect state brkept FM_static
 2020 expect state page LANDSCAPE
 2050 shot
-# ALGORITHM 2 on: FM static, heard after 400 ms (an audition: boiling water still the kept one)
+# ALGORITHM 2 on: sonar ping, heard after 400 ms (an audition: FM static still the kept one)
 2100 turn 1 2
 2120 expect state brcur 2
-2200 expect state snd0 boiling_water
-2600 expect state snd0 FM_static
+2200 expect state snd0 FM_static
+2600 expect state snd0 sonar_ping
 2600 expect state run0 1
-2600 expect state brkept boiling_water
+2600 expect state brkept FM_static
 2650 shot
-# ALGORITHM 7 on: past steam vent (Artificial's last) into Water's first; 1 back: steam vent
-2700 turn 1 7
-2720 expect state brfam Water
+# ALGORITHM 1 on: past sonar ping (Signals' last) into Electric's first; 1 back: sonar ping
+2700 turn 1 1
+2720 expect state brfam Electric
 2720 expect state brcur 0
 2750 shot
 2800 turn 1 -1
-2820 expect state brfam Artificial
-2820 expect state brcur 8
-# SELECT 4: Fire, its first (campfire), heard; HOME: boiling water back, closed
-2900 turn 0 4
+2820 expect state brfam Signals
+2820 expect state brcur 2
+# SELECT 7: Fire, its first (campfire), heard; HOME: FM static back, closed
+2900 turn 0 7
 2920 expect state brfam Fire
 2920 expect state brcur 0
 3400 expect state snd0 campfire
 3450 shot
 3500 btn 8
 3520 expect state browser 0
-3520 expect state snd0 boiling_water
+3520 expect state snd0 FM_static
 3520 expect state page LANDSCAPE
 # EDIT: SOUND; the first ALGORITHM detent opens the list on the lane's sound (not moved); HOME: closed, SOUND kept
 3600 btn 6
 3620 expect state page SOUND
 3650 turn 1 1
 3670 expect state browser 2
-3670 expect state brfam Artificial
+3670 expect state brfam Signals
 3670 expect state brcur 0
 3700 btn 8
 3720 expect state browser 0
 3720 expect state page SOUND
-3720 expect state snd0 boiling_water
-# SEQ, SELECT 4 (Fire), ALGORITHM 1 (bonfire), EDIT: kept, the list stays; ALGORITHM 1 (fireplace) heard; FX closes:
+3720 expect state snd0 FM_static
+# SEQ, SELECT 7 (Fire), ALGORITHM 1 (bonfire), EDIT: kept, the list stays; ALGORITHM 1 (fireplace) heard; FX closes:
 # bonfire back (the kept one, not the audition)
 3800 btn 11
-3820 turn 0 4
+3820 turn 0 7
 3840 turn 1 1
 3860 btn 6
 3880 expect state browser 2
@@ -90,53 +90,55 @@
 4800 btn 8
 4820 expect state browser 0
 4820 expect state snd0 bonfire
-# SAVE held: the sound kept undone (boiling water back); again: redone (bonfire)
+# SAVE held: the sound kept undone (FM static back); again: redone (bonfire)
 4900 press 9
 5700 release 9
-5720 expect state snd0 boiling_water
-5720 expect state fam0 Artificial
+5720 expect state snd0 FM_static
+5720 expect state fam0 Signals
 5800 press 9
 6600 release 9
 6620 expect state snd0 bonfire
 6620 expect state fam0 Fire
-# another lane while open (OCT+: lane 2, fluorescent lamp); its audition (FM static); a black key (lane 3):
-# lane 2 back to fluorescent lamp, the list on lane 3's sound (FM static); FX closes
+# another lane while open (OCT+: lane 2, geiger counter); its audition (sonar ping); a black key (lane 3):
+# lane 2 back to geiger counter, the list on lane 3's sound (sonar ping); FX closes
 6700 btn 11
 6720 btn 1
 6800 expect state sel 2
-6800 expect state brfam Artificial
+6800 expect state brfam Signals
 6800 expect state brcur 1
-6800 expect state brkept fluorescent_lamp
+6800 expect state brkept geiger_counter
 6820 turn 1 1
-7320 expect state snd1 FM_static
+7320 expect state snd1 sonar_ping
 7340 keys 0x2000
 7350 keys 0
 7370 expect state sel 3
 7370 expect state browser 2
-7370 expect state snd1 fluorescent_lamp
+7370 expect state snd1 geiger_counter
 7370 expect state brcur 2
-7370 expect state brkept FM_static
+7370 expect state brkept sonar_ping
 7460 btn 2
 7480 expect state browser 0
-# a stopped lane: no audition; EDIT loads it stopped (lane 4: geiger counter -> Wind, wind; the list stays)
+# a stopped lane: no audition; EDIT loads it stopped (lane 4, empty: the list on the landscape's first; SELECT 3:
+# Steam, boiling water; the list stays)
 7560 btn 8
 7580 btn 1
 7660 expect state sel 4
 7680 btn 11
-7700 expect state brcur 3
-7720 turn 0 6
-7740 expect state brfam Wind
+7700 expect state brfam Signals
+7700 expect state brcur 0
+7720 turn 0 3
+7740 expect state brfam Steam
 7740 expect state brcur 0
-8220 expect state snd3 geiger_counter
+8220 expect state snd3 -
 8240 btn 6
-8260 expect state snd3 wind
-8260 expect state fam3 Wind
+8260 expect state snd3 boiling_water
+8260 expect state fam3 Steam
 8260 expect state run3 0
 8260 expect state browser 2
 8320 shot
 8420 btn 8
 8440 expect state browser 0
-8440 expect state snd3 wind
+8440 expect state snd3 boiling_water
 # a scene keeps the lanes' families: saved to U01, F001 loaded, U01 again
 8520 btn 9
 8620 btn 9
@@ -149,10 +151,10 @@
 10620 expect state loading 0
 10620 expect state snd0 bonfire
 10620 expect state fam0 Fire
-10620 expect state snd3 wind
-10620 expect state fam3 Wind
+10620 expect state snd3 boiling_water
+10620 expect state fam3 Steam
 10620 expect state lane0 source
-10720 expect state landscape Artificial
+10720 expect state landscape Signals
 10720 expect sound
 10720 expect state dropped 0
 10820 end

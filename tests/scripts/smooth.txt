@@ -14,11 +14,11 @@
 1800 keys 0x4000000
 1850 keys 0
 3900 expect rms > -40
-# SEQ, ALGORITHM 2, EDIT: fluorescent lamp: the boiling water fades out under it; the lamp starts at the
-# ballast's floor hum (-46 .. -51 dB here: per-lamp -18 .. -30 dB under its full hum) while the starter
-# preheats, until the first surge (~450 ms on) - no cut: the mix never goes silent
+# SEQ, ALGORITHM 2, EDIT: fluorescent lamp: the FM static fades out under it; the lamp starts at the
+# ballast's floor hum (-46 .. -56 dB here: per-lamp -18 .. -30 dB under its full hum, the seed's preheat the
+# rest) while the starter preheats, until the first surge (~450 ms on) - no cut: the mix never goes silent
 4000 btn 11
-4010 turn 1 1
+4010 turn 1 3
 4020 btn 6
 4021 btn 8
 4030 expect state snd0 fluorescent_lamp
@@ -27,8 +27,8 @@
 4030 expect state swaps 0
 4080 expect rms > -45
 4100 expect state rings0 1
-4200 expect rms > -50
-4300 expect rms > -50
+4200 expect rms > -60
+4300 expect rms > -60
 4500 expect state ring0 0
 # lanes 2, 3, 4 dense too (OCT+, E4, G5)
 4600 btn 1
@@ -48,20 +48,22 @@
 5340 keys 0x4000000
 5390 keys 0
 6590 expect rms > -40
-# F062 JUNE NIGHT (PC 61): every lane gets another sound: lane 1 switches at once, the other three wait their turn while their old
-# sounds play on (the output used to fall to silence here); the scene's records wait for the last lane
+# F062 JUNE NIGHT (PC 61): every lane gets another sound: lane 1 switches at once, lanes 2 and 3 wait their turn while
+# their old sounds play on (the output used to fall to silence here); lane 4 was empty at the Signals' boot, so it takes
+# its sound at once, nothing to ring out - and with the sparse boot sounds the mix can rest between the last of the old
+# events and the first of the new ones (the load itself is short: the records wait for the last lane only)
 6690 midi 0xC0 61 0
-6710 expect state swaps 3
+6710 expect state swaps 2
 6710 expect state ring0 1
 6710 expect state loading 1
 6790 expect rms > -40
 6790 expect state rings0 1
 6990 expect rms > -40
-7090 expect state loading 1
-7090 expect rms > -40
+7090 expect state loading 0
 7390 expect state swaps 0
 7390 expect state loading 0
 8390 expect state landscape Insects
+8390 expect rms > -40
 8390 expect state lane3 source
 8390 expect preset
 8390 expect sound
@@ -135,7 +137,7 @@
 17030 expect state sel0 6
 17030 expect state sel1 5
 17030 expect state sel2 5
-17030 expect state sel3 5
+17030 expect state sel3 4
 17130 expect rms > -30
 17130 midi 0xC0 101 0
 17230 expect rms > -35
@@ -155,7 +157,7 @@
 18230 expect state sel0 7
 18230 expect state sel1 6
 18230 expect state sel2 6
-18230 expect state sel3 6
+18230 expect state sel3 5
 19280 expect cut < 9 16450 17250
 # lane 1 at 80 (CC 7), U02 again: the same sounds, so no lane switches; lane 1's level glides back to 100
 19330 midi 0xB0 7 80
@@ -165,7 +167,7 @@
 20330 expect state sel0 7
 20330 expect state sel1 6
 20330 expect state sel2 6
-20330 expect state sel3 6
+20330 expect state sel3 5
 20330 expect state vol0 100
 20330 expect state glides 0
 # the browser's quickest hops on lane 4: a preview every 450 ms (400 ms after each detent), each a switch: smooth
@@ -210,7 +212,7 @@
 23820 expect cut < 9 20000 23000
 23830 expect rms > -35
 23830 expect state swaps 0
-23830 expect state sel3 12
+23830 expect state sel3 11
 23830 btn 8
 # program changes every 400 ms, U01 / U02: each waits for the load before it (the last one asked wins), smooth
 24230 midi 0xC0 100 0

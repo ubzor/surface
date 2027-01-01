@@ -22,6 +22,6 @@
 5500 expect state gaps 0
 # a page of cards (EDIT: the lane's SOUND)
 5600 btn 6
-6200 expect state page SOUND_1/2
+6200 expect state page SOUND
 6200 expect state gaps 0
 6300 end

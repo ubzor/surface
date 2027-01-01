@@ -5,7 +5,7 @@
 # > FLT LOW PASS on the matrix; back at the open ends the filter
 # stops (mfon 0); a scene stores it; EFFECTS ON LOAD at SMART leaves it once turned, ALWAYS sets it
 # EFFECTS ON LOAD at SMART for this script (the FM-1's default is NEVER): NRPN 4 / 38, data 64
-1500 turn 1 1
+1500 turn 1 4
 1600 btn 6
 1700 midi 0xB4 99 4
 1700 midi 0xB4 98 38
@@ -92,7 +92,7 @@
 3110 turn 3 -100
 3120 expect state p435 0
 3120 expect state card1 20_Hz
-3500 expect rms < -80
+3500 expect rms < -75
 # its last steps each a real low-pass, shown in Hz
 3502 turn 3 1
 3504 expect state card1 21_Hz

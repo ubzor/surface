@@ -2,6 +2,8 @@
 # FILL, then 2 .. 9 pulses over the span), and it stays: in the stored PART / CYCLE (p030 / p031), in the lane's groove
 # (grcyc: the cycle the lane plays, 0 none), after a while, across the other lanes' and across leaving the page (the
 # user's report: "groove 2/2 page k1 cycle can't be changed, always is auto")
+# lane 4 is empty at the Signals' boot (the role's list ignores an empty lane): sonar ping (CC 20 = 127, channel 4)
+1500 midi 0xB3 20 127
 1600 btn 7
 1620 btn 7
 1640 expect state page GROOVE_2/2

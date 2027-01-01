@@ -1,5 +1,5 @@
 # a landscape with classic engines: Storm (storm: held, its activity map; thunder: pressed at random gaps)
-1700 turn 1 7
+1700 turn 1 10
 2000 btn 6
 2100 expect state landscape Storm
 2100 btn 13

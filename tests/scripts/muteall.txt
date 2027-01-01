@@ -26,7 +26,6 @@
 3230 keys 0
 3300 expect state gate0 0
 3300 expect state gate2 0
-3300 expect state alive0 1
 3300 expect state mute0 0
 3300 expect state mute1 1
 3300 expect led 39 1

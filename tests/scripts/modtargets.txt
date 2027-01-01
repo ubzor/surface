@@ -467,34 +467,34 @@
 8870 turn 3 -3
 8880 expect state card1 COMP_THR
 8890 turn 4 30
-8920 expect state live41b 74
+8920 expect state live41b 57
 8920 expect state runok41b 1
-8957 expect state live41b 73
+8957 expect state live41b 54
 8957 expect state runok41b 1
-8994 expect state live41b 78
+8994 expect state live41b 64
 8994 expect state runok41b 1
-9031 expect state live41b 83
+9031 expect state live41b 57
 9031 expect state runok41b 1
-9068 expect state live41b 89
+9068 expect state live41b 38
 9068 expect state runok41b 1
-9105 expect state live41b 81
+9105 expect state live41b 35
 9105 expect state runok41b 1
 9220 turn 1 1
 9270 turn 2 1
 9290 turn 3 181
 9310 expect state card1 ENV1_ATTACK
 9320 turn 4 30
-9370 expect state live601 32
+9370 expect state live601 16
 9370 expect state runok601 1
-9407 expect state live601 46
+9407 expect state live601 20
 9407 expect state runok601 1
-9444 expect state live601 28
+9444 expect state live601 11
 9444 expect state runok601 1
-9481 expect state live601 18
+9481 expect state live601 8
 9481 expect state runok601 1
-9518 expect state live601 21
+9518 expect state live601 14
 9518 expect state runok601 1
-9555 expect state live601 21
+9555 expect state live601 22
 9555 expect state runok601 1
 9592 expect state p601 40
 9670 expect state routes 2

@@ -1,7 +1,7 @@
 # the Stones & sand landscape's SOUND cards (sound_cards.h, the approved study): stones SIZE, GROUND (HARD), RING
 # (TONE), CLUMPS (SPACING) / SPREAD, DIST; rockfall VOLUME, HEIGHT, GROUND, FRAG / DIST; ringing rocks STONE (MATERIAL),
 # TUNE, MALLET, SHAPE / DAMP, POS, VARY, DIST; gravel, marbles, sand, singing dune, minerals, stone friction their own
-1700 turn 1 2
+1700 turn 1 5
 2000 btn 6
 2100 expect state landscape Stones_&_sand
 2100 btn 13

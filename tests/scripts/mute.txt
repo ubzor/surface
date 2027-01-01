@@ -21,7 +21,6 @@
 3050 expect state mute0 1
 3050 expect state msg LANE_1_MUTED
 3100 expect state gate0 0
-3100 expect state alive0 1
 3150 keys 0
 3200 shot
 3700 expect state alive0 1

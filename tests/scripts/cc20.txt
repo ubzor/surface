@@ -1,21 +1,24 @@
-# CC 20 (SOUND) on a lane's channel loads any sound of its family, as the sound browser does: one another lane plays
-# too (each lane its own instance; it was refused). The boot's ARTIFICIAL: boiling water, fluorescent lamp,
-# FM static, geiger counter; REC: playing, the lane goes on playing as it was
+# CC 20 (SOUND) on a lane's channel loads any sound of its family, as the sound browser does: the value picks the
+# sound within the family (0 = the first .. 127 = the last). The boot's SIGNALS on lanes 1-3 (FM static, geiger
+# counter, sonar ping; lane 4 empty); REC: playing, the lane goes on playing as it was
 1700 btn 13
 1800 expect state run0 1
-# lane 1 (channel 1): fluorescent lamp, lane 2's
-1900 midi 0xB0 20 21
-2000 expect state snd0 fluorescent_lamp
-2000 expect state snd1 fluorescent_lamp
-2000 expect state run0 1
-# lane 4 (channel 4): FM static, lane 3's
-2100 midi 0xB3 20 35
-2200 expect state snd3 FM_static
-2200 expect state snd2 FM_static
-# a sound no lane plays still loads (steam vent, the last)
-2300 midi 0xB0 20 127
-2400 expect state snd0 steam_vent
-2400 expect state snd1 fluorescent_lamp
+# lane 4 (channel 4, empty): sonar ping (the family's last, CC 20 = 127); lane 3 plays it too (the boot's)
+1900 midi 0xB3 20 127
+2000 expect state snd3 sonar_ping
+2000 expect state snd2 sonar_ping
+# lane 1 (channel 1): geiger counter (CC 20 = 64) over its FM static; lane 2 plays it too (the boot's)
+2100 midi 0xB0 20 64
+2200 expect state snd0 geiger_counter
+2200 expect state snd1 geiger_counter
+2200 expect state run0 1
+# lane 1 (channel 1) back to FM static (the family's first, CC 20 = 0)
+2300 midi 0xB0 20 0
+2400 expect state snd0 FM_static
+2400 expect state snd1 geiger_counter
+# lane 1 (channel 1) to geiger counter again: the playing lanes' engines go on (the counter's clicks)
+2500 midi 0xB0 20 64
+2600 expect state snd0 geiger_counter
 3400 expect state alive0 1
 3400 expect state alive1 1
 3500 end

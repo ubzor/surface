@@ -487,9 +487,10 @@ let SRC_PRESETS = ["rain on water", "stone cloud", "cicadas", "water drops"];   
 // a family's sounds: [name, source preset, TYPE] (TYPE reaches the preset's family members), or "#engine" (a classic
 // engine, by its own name), or [name, "#engine"] (a classic engine under the sound's name)
 const FAMILIES = [
-  ["Artificial", [["boiling water", "#boil"], ["fluorescent lamp", "#fluor"],
-    ["FM static", "#fmstatic"], ["geiger counter", "#geiger"], ["heavy ventilation", "#vent"],
-    ["metal squeal", "#squeal"], ["relay click", "#relay"], ["sonar ping", "#sonar"], ["steam vent", "#steam"]]],
+  ["Signals", [["FM static", "#fmstatic"], ["geiger counter", "#geiger"], ["sonar ping", "#sonar"]]],
+  ["Electric", [["fluorescent lamp", "#fluor"], ["relay click", "#relay"]]],
+  ["Machinery", [["heavy ventilation", "#vent"], ["metal squeal", "#squeal"]]],
+  ["Steam", [["boiling water", "#boil"], ["steam vent", "#steam"]]],
   ["Water", [["rain on water", "rain on water", 0], ["lake lapping", "water", 120], ["water drops", "water", 0],
     ["cave drips", "water", 16], ["eaves dripping", "water", 32], ["brook", "water", 48], ["bubbling spring", "water", 64],
     ["waterfall", "water", 80], ["waves on sand", "water", 96], ["waves on shingle", "water", 112]]],
@@ -530,6 +531,10 @@ const FAMILIES = [
 // (the crackling and clicking sounds stay under the target and keep their crest); -24 .. +20 dB. tools/snd_level.py
 // measures and writes them
 const LEVEL_DB = {
+  "Signals": {"FM static": 0, "geiger counter": 0, "sonar ping": 0},
+  "Electric": {"fluorescent lamp": 0, "relay click": 0},
+  "Machinery": {"heavy ventilation": 0, "metal squeal": 0},
+  "Steam": {"boiling water": 0, "steam vent": 0},
   "Water": {"rain on water": 12, "lake lapping": 3, "water drops": 6, "cave drips": -7, "eaves dripping": -4,
     "brook": -1, "bubbling spring": 2, "waterfall": -2, "waves on sand": 0, "waves on shingle": 1},
   "Stones & sand": {"stones": -3, "rockfall": 1, "ringing rocks": -12, "gravel": -5, "marbles": 8, "sand": -1,
@@ -551,14 +556,28 @@ const LEVEL_DB = {
     "hermit thrush": 8, "skylark": 7, "wood thrush": 7, "reed warbler": 5},
   "Wild birds": {"chirper": 10, "crow": 3, "gull": 12, "curlew": 15, "oystercatcher": 10, "cuckoo": 10,
     "woodpecker": 12, "wood pigeon": 12, "nightjar": 14, "bittern": 11},
-  "Artificial": {"boiling water": 0, "fluorescent lamp": 0, "FM static": 0,
-    "geiger counter": 0, "heavy ventilation": 0, "metal squeal": 0, "relay click": 0,
-    "sonar ping": 0, "steam vent": 0},
 };
 // each sound's key curve, dB (tools/snd_level.py writes it; the FM-1's landscapes.h LS_KC): a gain at HOW MANY 1, 3, 6
 // x HOW ACTIVE rare, middle, busy, bilinear between them, that bends its own loudness over the keys into a common
 // window (-22 .. -38 LUFS around the everyday keys' -28): the top keys sound bigger, never swamp the other lanes
 const KEY_DB = {
+  "Signals": {
+    "FM static": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5],
+    "sonar ping": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  "Electric": {
+    "fluorescent lamp": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "relay click": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  "Machinery": {
+    "heavy ventilation": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "metal squeal": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  "Steam": {
+    "boiling water": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "steam vent": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
   "Water": {
     "rain on water": [2, 1, -12.5, 2, -1, -16, 2, -9.5, -20.5],
     "lake lapping": [0.5, -1.5, -8.5, 0.5, -3, -7.5, -3.5, -2.5, -10],
@@ -681,17 +700,6 @@ const KEY_DB = {
     "wood pigeon": [0, 0, -4, 0, -3.5, -10.5, -1.5, -8, -9],
     "nightjar": [0, 0, -3, 0, -1.5, -8.5, -2, -4.5, -8.5],
     "bittern": [0.5, 0.5, -0.5, 0.5, 0.5, -3.5, 0, -4.5, -4],
-  },
-  "Artificial": {
-    "boiling water": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "fluorescent lamp": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "FM static": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "geiger counter": [3, 0, -5, 0.5, -1.5, -2.5, 0, -2, -5],
-    "heavy ventilation": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "metal squeal": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "relay click": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "sonar ping": [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "steam vent": [0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
 };
 function kcWant(k) {                                 // the lane's key curve now, dB x 16 (as scape.c sc_kc_want)

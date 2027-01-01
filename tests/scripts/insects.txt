@@ -1,7 +1,7 @@
 # the Insects landscape's SOUND cards (sound_cards.h, the approved study): crickets TEMP, CHORUS (FIELD), SYNC, DIST /
 # SIZE; the cicadas the source's own knobs by their names: SIZE, RING (TONE), DEPTH, DIST / BUZZ (HARD); katydid TEMP,
 # RASP (JITTER), CHORUS, DIST / SYNC, SIZE; grasshopper PEGS first; bees SWARM, SPEED, DIST, SPREAD. No general card
-1700 turn 1 8
+1700 turn 1 11
 2000 btn 6
 2100 expect state landscape Insects
 2100 btn 13
