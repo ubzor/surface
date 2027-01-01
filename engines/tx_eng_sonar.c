@@ -16,6 +16,7 @@
  * Integers only: per voice per sample one phase increment, one sine lookup and one 64-bit
  * multiply-add. ~2 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_trim.h"
 #include "tx_core_vary.h"
 #include "tx_core_math.h"
@@ -65,6 +66,9 @@ typedef struct {
     int32_t buf[TX_BLOCK];
     uint32_t now;                  /* the sample clock */
     uint32_t period_s;             /* PERIOD: the ping period, samples */
+    int32_t slow_l2;               /* DIVIDE below x1 (TX_PID_RATE): the period's multiplier's log2 (Q16; 0: x1).
+                                    * The ping's period runs that much longer (a press's first ping at once keeps
+                                    * real time, and an echo's GAP spacing is the pulse's own: it does not) */
     uint32_t len_s;                /* LEN: the pulse's length, samples */
     uint8_t n_echo;                /* ECHO */
     uint32_t gap_s;                /* GAP: the echo spacing, samples */
@@ -186,6 +190,9 @@ static void sonar_param(void *st, uint8_t id, uint8_t val)
                 s->v[i].amp = s->v[i].rem = s->v[i].ramp = s->v[i].wait = 0;
     } else if (id == TX_PID_LEVEL) {
         s->level = tx_level_q15(val > 127u ? 127u : val);
+    } else if (id == TX_PID_RATE) {
+        tx_vary_rate(&s->vy, val);                            /* (DIVIDE: the drift slower too) */
+        s->slow_l2 = (int32_t)tx_slow_of(val) << 12;          /* (the ping's period that much longer) */
     } else
         set_param(s, id, val);
 }
@@ -197,15 +204,18 @@ TX_AUDIO_CODE static void sonar_render(void *st, int32_t *mix, unsigned n)
     int32_t *buf = s->buf;
     if (n > TX_BLOCK) n = TX_BLOCK;
     {   /* the pings due in this block */
+        uint32_t period = s->period_s;
+        if (s->slow_l2)                                       /* (DIVIDE below x1: the period that much longer) */
+            period = (uint32_t)(((uint64_t)s->period_s * tx_exp2((16 << 16) + s->slow_l2)) >> 16);
         for (i = 0; i < NS; i++) {
             sonar_pinger_t *e = &s->pg[i];
             unsigned guard = 0;
-            if (!e->held || !s->period_s) continue;
+            if (!e->held || !period) continue;
             while ((int32_t)(e->next - s->now) < (int32_t)n && guard++ < 8u) {
                 uint32_t off = e->next - s->now;
                 ev++;
                 fire_ping(s, off, e->note, e->vel);
-                e->next += s->period_s;
+                e->next += period;
             }
         }
     }

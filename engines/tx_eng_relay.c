@@ -17,6 +17,7 @@
  * Integers only: the Poisson cycle draws are -log2(u) times the mean gap (64-bit, per event); per
  * sample just the pulse bank and the housing oscillator. ~1.5 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_trim.h"
 #include "tx_core_vary.h"
 #include "tx_core_pulse.h"
@@ -77,6 +78,8 @@ typedef struct {
     uint32_t gap_s;                   /* GAP: make -> break, samples */
     int32_t tone_wet;                 /* Q15 (0 = the dry snaps alone) */
     int32_t chatter_q16;              /* the bounce's probability, Q16 (0 .. 40 %) */
+    uint32_t keep;                    /* DIVIDE below x1 (TX_PID_RATE): a cycle's make kept with this chance (Q32; a
+                                       * thinned Poisson stream stays Poisson at the slower rate). 0: x1 */
     uint32_t ch_phase;                /* the housing oscillator's phase */
     int32_t ch_amp;                   /* the housing's amplitude (Q23) */
     int32_t ch_kick;                  /* the kicks waiting for their make click's sample (same-block strikes sum) */
@@ -185,6 +188,10 @@ static void relay_param(void *st, uint8_t id, uint8_t val)
             if (s->src[i].held) { s->src[i].held = 0; s->src[i].state = 0; }
     } else if (id == TX_PID_LEVEL) {
         s->level = tx_level_q15(val > 127u ? 127u : val);
+    } else if (id == TX_PID_RATE) {
+        s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (DIVIDE below x1: the cycles that much
+                                                                           * rarer) */
+        tx_vary_rate(&s->vy, val);                            /* (the drift slower too) */
     } else
         set_param(s, id, val);
 }
@@ -225,6 +232,11 @@ TX_AUDIO_CODE static void relay_render(void *st, int32_t *mix, unsigned n)
             unsigned guard = 0;
             if (!e->held || !e->mean) continue;
             while ((int32_t)(e->next - s->now) < (int32_t)n && guard++ < 32u) {
+                if (s->keep && tx_rand(&s->rng) >= s->keep) {    /* (DIVIDE below x1: the candidate cycle lost, the
+                                                                  * next make waits) */
+                    e->next += relay_exp(s, e->mean);
+                    continue;
+                }
                 uint32_t off = e->next - s->now;
                 ev++;
                 fire_cycle(s, off, e);

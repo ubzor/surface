@@ -42,6 +42,7 @@
  * Integers only: the Poisson draws are -log2(u) (one table lookup) times the mean gap (64-bit, per
  * event); per sample just the pulse bank and, when TONE is up, the body's two resonators. ~2.6 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_cloud.h"
 #include "tx_core_trim.h"
 #include "tx_core_noise.h"      /* the SVF body resonators (the noise core's file) */
@@ -126,6 +127,9 @@ typedef struct {
     int32_t ch_q_kick[CH_Q];    /* the kicks waiting for their strike's sample (Q23) */
     uint16_t ch_q_off[CH_Q];    /* each waiting kick's strike's sample in the block, +1 (0 = empty) */
     uint8_t ch_q_n;             /* the pending kicks */
+    uint32_t keep;              /* DIVIDE below x1 (TX_PID_RATE): a candidate count kept with this chance (Q32; a
+                                 * thinned Poisson stream stays Poisson at the slower rate). 0: x1 */
+    uint32_t sacc;              /* (DIVIDE below x1: the DRIFT walk's carry, tx_slow_tick) */
     uint32_t str_end[8];        /* the launched strikes' end times (absolute samples): PARTICLES counts the
                                   * strikes sounding at once — the tails (the onset, the bounce) ride the bank
                                   * for free, stolen when the bank is full (their loss is inaudible) */
@@ -318,6 +322,8 @@ static void geiger_param(void *st, uint8_t id, uint8_t val)
     if (id == TX_PID_KEYAT) { s->koff = val; return; }                   /* (a press's own sample) */
     if (id == TX_PID_PARTICLES) s->limit = (uint8_t)(val < 1u ? 1u : val > NSRC ? NSRC : val);
     else if (id == TX_PID_LEVEL) s->level = tx_level_q15(val > 127u ? 127u : val);
+    else if (id == TX_PID_RATE) s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (DIVIDE below x1:
+                                                                            * the sources' counts that much rarer) */
     else
         set_param(s, id, val);
 }
@@ -333,7 +339,8 @@ TX_AUDIO_CODE static void geiger_render(void *st, int32_t *mix, unsigned n)
 
     /* the Poisson processes of the sources in the tube: candidates, the dead window, the clicks */
     for (i = 0; i < NSRC; i++) any |= s->src[i].held;
-    if (any && s->drift_max) drift_block(s);
+    if (any && s->drift_max && tx_slow_tick(&s->sacc, s->keep)) drift_block(s);   /* (DIVIDE below x1: the wander
+                                                                                  * that much slower) */
     if (any) flick_block(s, n);
     s->last_events = 0;
     lost0 = s->lost; den0 = s->denied;
@@ -348,6 +355,11 @@ TX_AUDIO_CODE static void geiger_render(void *st, int32_t *mix, unsigned n)
         if (!mean) mean = 1;
         while ((e->next - s->now) < n && guard++ < 32u) {
             uint32_t t = e->next - s->now;
+            if (s->keep && tx_rand(&s->rng_p) >= s->keep) {    /* (DIVIDE below x1: the candidate lost, its successor
+                                                                * waits: the source's activity that much lower) */
+                e->next += geig_exp(s, mean) + 1u;
+                continue;
+            }
             if (s->tau && e->next < s->dead_until) s->lost++;   /* inside the dead window: lost (no dead time: nothing lost) */
             else { fire_click(s, t);
                    if (e->next + s->tau > s->dead_until) s->dead_until = e->next + s->tau; }   /* the latest window end

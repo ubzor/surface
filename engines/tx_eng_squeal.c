@@ -27,6 +27,7 @@
  * Integers only: the phase changes are per block (control rate); per sample ~5 ops per resonator
  * while it rings. ~2.5 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_trim.h"
 #include "tx_core_creak.h"
 #include "tx_core_insect.h"
@@ -87,6 +88,9 @@ typedef struct {
     int32_t growl_q15;            /* GROWL, Q15 (0 = clean) */
     int32_t level;                /* Q15 */
     int32_t press_wander;         /* the contact pressure's slow surge, Q15 (AR(1), ~3 s) */
+    uint32_t keep;                /* DIVIDE below x1 (TX_PID_RATE): the grip / slip phases' countdown steps once every
+                                   * 2^32 / keep blocks (tx_slow_tick). 0: x1 */
+    uint32_t sacc;                /* (DIVIDE below x1: the phases' carry) */
     uint32_t now;
     uint8_t p[NP], limit, quiet;
     uint16_t last_events;
@@ -225,7 +229,9 @@ static void squeal_param(void *st, uint8_t id, uint8_t val)
         for (i = NS; i-- > lim; ) s->src[i].on = 0;
     } else if (id == TX_PID_LEVEL) {
         s->level = tx_level_q15(val > 127u ? 127u : val);
-    } else
+    } else if (id == TX_PID_RATE) s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (DIVIDE below
+                                  * x1: the grip / slip phases and the pressure's surge that much slower) */
+    else
         set_param(s, id, val);
 }
 
@@ -237,11 +243,15 @@ TX_AUDIO_CODE static void squeal_render(void *st, int32_t *mix, unsigned n)
     uint32_t held = 0;
     if (n > TX_BLOCK) n = TX_BLOCK;
     for (i = 0; i < n; i++) buf[i] = 0;
+    unsigned tick = tx_slow_tick(&s->sacc, s->keep);   /* (DIVIDE below x1: the slow motions step this block; every
+                                                        * block at x1) */
     /* the contact pressure's slow surge (block-rate AR(1), ~3 s: a held rub never loops) */
-    s->press_wander += (tx_rand_s15(&s->rng) * 1420) >> 15;
-    s->press_wander -= s->press_wander >> 9;
-    if (s->press_wander > 16384) s->press_wander = 16384;
-    if (s->press_wander < -16384) s->press_wander = -16384;
+    if (tick) {
+        s->press_wander += (tx_rand_s15(&s->rng) * 1420) >> 15;
+        s->press_wander -= s->press_wander >> 9;
+        if (s->press_wander > 16384) s->press_wander = 16384;
+        if (s->press_wander < -16384) s->press_wander = -16384;
+    }
     for (i = 0; i < NS; i++) {
         sq_src_t *e = &s->src[i];
         if (!e->on) {
@@ -295,12 +305,13 @@ TX_AUDIO_CODE static void squeal_render(void *st, int32_t *mix, unsigned n)
             continue;
         }
         held++;
-        {   /* the start-stop cycle (block rate): the contact grips (silence), then slips (a squeal burst) */
-            if (e->phase == PH_SLIP && --e->phase_left == 0) {
+        {   /* the start-stop cycle (block rate): the contact grips (silence), then slips (a squeal burst); at
+             * DIVIDE below x1 the phases run that much longer (their countdown steps only on the ticked blocks) */
+            if (tick && e->phase == PH_SLIP && --e->phase_left == 0) {
                 /* the contact grips: no slip; the burst's ring dies on its own (exact zero in ~50 ms) */
                 e->phase = PH_STUCK;
                 e->phase_left = (uint16_t)sq_stuck_len(s);
-            } else if (e->phase == PH_STUCK && --e->phase_left == 0) {
+            } else if (tick && e->phase == PH_STUCK && --e->phase_left == 0) {
                 /* the contact slips again: a new burst (its length by AMOUNT, its pitch +-10 %: the contact's
                  * geometry shifts between the slips). The burst's own resonances at the burst's rate */
                 uint32_t det = 147456u + (tx_rand(&s->rng) % 32768u);   /* Q16: 0.90 .. 1.10 */

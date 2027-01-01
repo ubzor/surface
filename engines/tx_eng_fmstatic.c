@@ -23,6 +23,7 @@
  * Integers only: the Poisson draws are -ln(u) (one table lookup) times the mean gap (64-bit, per event);
  * per sample just the noise band and the pulse bank. ~1.5 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_noise.h"
 #include "tx_core_pulse.h"
 #include "tx_core_trim.h"
@@ -79,6 +80,8 @@ typedef struct {
     int32_t thresh;            /* the squelch's open threshold (Q15 bed units; 0 = the gate off) */
     uint32_t pop_energy;       /* the pops' energy sounding this block (into the gate's E) */
     uint32_t rate_base_q8;     /* CRACKLE: the reference event rate, Q8 events/s (0 = none) */
+    uint32_t keep;             /* DIVIDE below x1 (TX_PID_RATE): an interference event kept with this chance (Q32;
+                                 * a thinned Poisson stream stays Poisson at the slower rate). 0: x1 */
     int32_t level;             /* Q15 */
     uint8_t open;              /* the squelch's state now (1 = passing sound) */
     uint8_t low_blocks;        /* the blocks the energy has been below the half threshold */
@@ -233,6 +236,8 @@ static void fm_param(void *st, uint8_t id, uint8_t val)
     if (id == TX_PID_KEYAT) { s->koff = val; return; }                   /* (a press's own sample) */
     if (id == TX_PID_PARTICLES) s->limit = (uint8_t)(val < 1u ? 1u : val > TX_PULSES ? TX_PULSES : val);
     else if (id == TX_PID_LEVEL) s->level = tx_level_q15(val > 127u ? 127u : val);
+    else if (id == TX_PID_RATE) s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (DIVIDE below x1:
+                                                                            * the crackle's events that much rarer) */
     else
         set_param(s, id, val);
 }
@@ -258,6 +263,11 @@ TX_AUDIO_CODE static void fm_render(void *st, int32_t *mix, unsigned n)
         if (c->mean) {
             if (c->next < s->now) c->next = s->now;      /* (the guard ran out once: re-anchor, never lose a receiver) */
             while ((c->next - s->now) < n && guard++ < 8u) {
+                if (s->keep && tx_rand(&s->rng_e) >= s->keep) {   /* (DIVIDE below x1: the candidate lost, its successor
+                                                                    * waits: the crackle that much rarer) */
+                    c->next += fm_exp(s, c->mean) + 1u;
+                    continue;
+                }
                 start_burst(s, c, c->next - s->now);
                 c->next += fm_exp(s, c->mean) + 1u;      /* (+1: a zero gap would not advance) */
             }

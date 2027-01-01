@@ -15,6 +15,7 @@
  * fans cast alike). Integers only: the AM's sin is per block per fan (control rate); per sample the roar
  * path + 2 sine lookups per fan. ~2 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_trim.h"
 #include "tx_core_noise.h"
 #include "tx_core_math.h"
@@ -57,6 +58,9 @@ typedef struct {
     int32_t hum_q15;             /* HUM, Q15 */
     int32_t level;               /* Q15 */
     int32_t air;                 /* the duct's airflow surge, Q15 (AR(1), the held texture's level drift) */
+    uint32_t keep;               /* DIVIDE below x1 (TX_PID_RATE): the surge's walk steps once every 2^32 / keep
+                                  * blocks (tx_slow_tick). 0: x1 */
+    uint32_t sacc;               /* (DIVIDE below x1: the surge's carry) */
     uint32_t now;                /* the sample clock (wraps) */
     uint8_t p[NP], limit, quiet;
     uint16_t last_events;
@@ -147,7 +151,9 @@ static void vent_param(void *st, uint8_t id, uint8_t val)
         for (i = NS; i-- > lim; ) s->f[i].on = 0;               /* the limit shrank: the highest fans off */
     } else if (id == TX_PID_LEVEL) {
         s->level = tx_level_q15(val > 127u ? 127u : val);
-    } else
+    } else if (id == TX_PID_RATE) s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (DIVIDE below
+                                  * x1: the airflow's surge that much slower) */
+    else
         set_param(s, id, val);
 }
 
@@ -160,10 +166,12 @@ TX_AUDIO_CODE static void vent_render(void *st, int32_t *mix, unsigned n)
     if (n > TX_BLOCK) n = TX_BLOCK;
     for (i = 0; i < n; i++) buf[i] = 0;
     /* the duct's airflow surges (block-rate AR(1), ~3 s: a held texture never loops), +-50 % at the extremes */
-    s->air += (tx_rand_s15(&s->rng) * 1420) >> 15;
-    s->air -= s->air >> 9;
-    if (s->air > 16384) s->air = 16384;
-    if (s->air < -16384) s->air = -16384;
+    if (tx_slow_tick(&s->sacc, s->keep)) {   /* (DIVIDE below x1: the surge that much slower) */
+        s->air += (tx_rand_s15(&s->rng) * 1420) >> 15;
+        s->air -= s->air >> 9;
+        if (s->air > 16384) s->air = 16384;
+        if (s->air < -16384) s->air = -16384;
+    }
     /* the shared air band's gain this block (roar units): FLOW x the held fans' sum of (vel x the fan's air
      * share x the blade-pass wobble), x the surge, the sum clamped at 2.0 (the max scene stays inside the
      * overflow budget) */

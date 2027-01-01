@@ -15,6 +15,7 @@
  * Integers only: the surge and wobble draws are per block (32-bit products); per sample 1 sine lookup per
  * jet plus the noise bands. ~2 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_trim.h"
 #include "tx_core_noise.h"
 #include "tx_core_math.h"
@@ -59,6 +60,9 @@ typedef struct {
     int32_t pressure_q15;          /* PRESSURE, Q15 (0 = no steam) */
     int32_t surge_q15;             /* SURGE: the lulls' depth, Q15 (0 .. ~16384 = 0.5) */
     int32_t level;                 /* Q15 */
+    uint32_t keep;                 /* DIVIDE below x1 (TX_PID_RATE): the pressure's breath steps once every
+                                    * 2^32 / keep blocks (tx_slow_tick). 0: x1 */
+    uint32_t sacc;                 /* (DIVIDE below x1: the breath's carry) */
     uint32_t now;
     uint8_t p[NP], limit, quiet;
     uint16_t last_events;
@@ -171,7 +175,9 @@ static void steam_param(void *st, uint8_t id, uint8_t val)
         for (i = NS; i-- > lim; ) { s->src[i].on = 0; s->src[i].gain_tgt = 0; }
     } else if (id == TX_PID_LEVEL) {
         s->level = tx_level_q15(val > 127u ? 127u : val);
-    } else
+    } else if (id == TX_PID_RATE) s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (DIVIDE below
+                                  * x1: the pressure's slow surges that much slower) */
+    else
         set_param(s, id, val);
 }
 
@@ -184,6 +190,8 @@ TX_AUDIO_CODE static void steam_render(void *st, int32_t *mix, unsigned n)
     uint32_t hiss_gain = 0;
     if (n > TX_BLOCK) n = TX_BLOCK;
     for (i = 0; i < n; i++) buf[i] = 0;
+    unsigned tick = tx_slow_tick(&s->sacc, s->keep);   /* (DIVIDE below x1: the pressure's breath steps this block;
+                                                        * every block at x1) */
     for (i = 0; i < NS; i++) {
         st_src_t *e = &s->src[i];
         /* the gain eases always (on: toward the surge's target; off: toward 0 = the valve's tail, ~100 ms) */
@@ -195,13 +203,15 @@ TX_AUDIO_CODE static void steam_render(void *st, int32_t *mix, unsigned n)
             if (!e->gain) continue;
         } else {
             held++;
-            /* the surge (block rate): a new target on its walk */
-            if (!e->surge_walk) {
-                e->gain_tgt = 32768u - (uint32_t)(((uint64_t)s->surge_q15 * ((tx_rand(&s->rng) >> 15) + 1u)) >> 15);
-                e->surge_walk = (uint16_t)(st_exp(s, SURGE_MEAN_BLOCKS) + 1u);
-                s->total++;
-            } else
-                e->surge_walk--;
+            /* the surge (block rate): a new target on its walk; at DIVIDE below x1 the breath that much slower */
+            if (tick) {
+                if (!e->surge_walk) {
+                    e->gain_tgt = 32768u - (uint32_t)(((uint64_t)s->surge_q15 * ((tx_rand(&s->rng) >> 15) + 1u)) >> 15);
+                    e->surge_walk = (uint16_t)(st_exp(s, SURGE_MEAN_BLOCKS) + 1u);
+                    s->total++;
+                } else
+                    e->surge_walk--;
+            }
         }
         /* the whistle (the edge's pure tone), wobbled (block-rate AM) */
         {

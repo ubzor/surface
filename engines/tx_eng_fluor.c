@@ -42,6 +42,7 @@
  * Integers only: 32-bit phases (2^32 = one cycle), Q15 amplitudes recomputed per block (64-bit products at
  * control rate); per sample up to 6 sine lookups per lamp (the buzz's 5 + the ringing ding). ~2.7 KB of state. */
 #include "tx_engine.h"
+#include "tx_rate.h"
 #include "tx_core_trim.h"
 #include "tx_core_pulse.h"
 #include "tx_core_vary.h"
@@ -181,6 +182,10 @@ typedef struct {
     int32_t harm_l2;            /* HARMONICS: the upper lines' extra level vs the measured shape, log2 Q16 */
     uint32_t fL2, fL5, fL6, fR;             /* the lines' factors (tx_exp2'd at +15 octaves), on param change */
     int32_t level;              /* Q15 */
+    uint32_t keep;              /* DIVIDE below x1 (TX_PID_RATE): the sag's, the fault's and the steady-state surge's
+                                 * candidates kept with this chance (Q32; a thinned Poisson stream stays Poisson at
+                                 * the slower rate). 0: x1 */
+    uint32_t sacc;              /* (DIVIDE below x1: the flicker walk's carry, tx_slow_tick) */
     tx_vary_t vy;               /* the per-lamp press character (level, the hum-to-ring tilt) and its slow drift */
     uint8_t p[NP], limit, quiet, koff;
     uint16_t last_events, last_dropped;
@@ -454,7 +459,11 @@ static void fluor_param(void *st, uint8_t id, uint8_t val)
             if (s->l[i].lit) { lamp_off(s, i); n--; }
     } else if (id == TX_PID_LEVEL)
         s->level = tx_level_q15(val > 127u ? 127u : val);
-    else
+    else if (id == TX_PID_RATE) {
+        tx_vary_rate(&s->vy, val);                            /* (DIVIDE: the drift slower too) */
+        s->keep = tx_slow_of(val) ? tx_slow_keep(tx_slow_of(val)) : 0u;   /* (the sags, the faults and the
+                                                                           * steady-state surges that much rarer) */
+    } else
         set_param(s, id, val);
 }
 
@@ -466,6 +475,8 @@ TX_AUDIO_CODE static void fluor_render(void *st, int32_t *mix, unsigned n)
     uint8_t any = 0;
     if (n > TX_BLOCK) n = TX_BLOCK;
     for (i = 0; i < n; i++) buf[i] = 0;
+    unsigned tick = tx_slow_tick(&s->sacc, s->keep);   /* (DIVIDE below x1: the flicker walk steps this block; every
+                                                        * block at x1) */
 
     /* the lamps' block decisions: the walks, the dying flickers, the sags, the surges, the amps */
     s->last_events = 0;
@@ -478,7 +489,7 @@ TX_AUDIO_CODE static void fluor_render(void *st, int32_t *mix, unsigned n)
         any = 1;
 
         /* the flicker OU walk (~64 blocks ~370 ms time constant; +1 toward zero: never stalls) */
-        {
+        if (tick) {   /* (DIVIDE below x1: the glow's wander that much slower) */
             int32_t w = e->walk;
             w += (int32_t)(((int64_t)tx_rand_s15(&s->rng_f) * WALK_STEP) >> 15);
             w -= (w >> 6) + (w > 0 ? 1 : (w < 0 ? -1 : 0));
@@ -529,11 +540,16 @@ TX_AUDIO_CODE static void fluor_render(void *st, int32_t *mix, unsigned n)
          * a sag dims to the ballast's floor, never below it) */
         if (e->phase == 1 && !e->die_ticks && s->sag_mean && s->sag_depth_q15) {
             if (!e->sag_left && s->now >= e->next_sag) {
-                int32_t tgt = (int32_t)(32768u - (uint32_t)(((int64_t)s->sag_depth_q15 * (int64_t)(750u + tx_rand_below(&s->rng_c, 301u))) / 1000));
-                if (tgt < e->pre_gain) tgt = e->pre_gain;
-                e->sag_left = fluo_exp(&s->rng_c, SAG_DUR_MS * TX_FS / 1000u) + 1u;
-                e->sag_target = tgt;
-                e->next_sag = s->now + e->sag_left + fluo_exp(&s->rng_c, s->sag_mean) + 1u;
+                if (s->keep && tx_rand(&s->rng_c) >= s->keep) {   /* (DIVIDE below x1: the sag's candidate lost, its
+                                                                    * successor waits) */
+                    e->next_sag = s->now + fluo_exp(&s->rng_c, s->sag_mean) + 1u;
+                } else {
+                    int32_t tgt = (int32_t)(32768u - (uint32_t)(((int64_t)s->sag_depth_q15 * (int64_t)(750u + tx_rand_below(&s->rng_c, 301u))) / 1000));
+                    if (tgt < e->pre_gain) tgt = e->pre_gain;
+                    e->sag_left = fluo_exp(&s->rng_c, SAG_DUR_MS * TX_FS / 1000u) + 1u;
+                    e->sag_target = tgt;
+                    e->next_sag = s->now + e->sag_left + fluo_exp(&s->rng_c, s->sag_mean) + 1u;
+                }
             }
             if (e->sag_left) {
                 e->sag_left = (e->sag_left >= n) ? e->sag_left - n : 0u;
@@ -553,12 +569,17 @@ TX_AUDIO_CODE static void fluor_render(void *st, int32_t *mix, unsigned n)
             if (!e->next_fail) {   /* a knob moved onto a lit lamp: schedule its first fault */
                 e->next_fail = s->now + fluo_exp(&s->rng_flt, s->fail_mean) + 1u;
             } else if (s->now >= e->next_fail) {
-                e->die_ticks = (uint8_t)(DIE_DIPS_MIN + tx_rand_below(&s->rng_flt, DIE_DIPS_SPAN));   /* 2 .. 4 */
-                e->dip_down = 1;
-                e->die_target = e->pre_gain;
-                e->die_gain = 32768;
-                e->die_left = die_draw(s);
-                e->next_fail = 0u;
+                if (s->keep && tx_rand(&s->rng_flt) >= s->keep) {   /* (DIVIDE below x1: the fault's candidate lost,
+                                                                      * its successor waits) */
+                    e->next_fail = s->now + fluo_exp(&s->rng_flt, s->fail_mean) + 1u;
+                } else {
+                    e->die_ticks = (uint8_t)(DIE_DIPS_MIN + tx_rand_below(&s->rng_flt, DIE_DIPS_SPAN));   /* 2 .. 4 */
+                    e->dip_down = 1;
+                    e->die_target = e->pre_gain;
+                    e->die_gain = 32768;
+                    e->die_left = die_draw(s);
+                    e->next_fail = 0u;
+                }
             }
         }
 
@@ -583,10 +604,15 @@ TX_AUDIO_CODE static void fluor_render(void *st, int32_t *mix, unsigned n)
 
         /* the steady-state bzzt: a sound lamp's sporadic surge (FLICKER's rate) */
         if (e->phase == 1 && !e->die_ticks && !e->attempt && s->bzzt_mean && s->now >= e->next_bzzt) {
-            fire_surge(s, e, tx_rand_below(&s->rng_f, 3u), 1u + tx_rand_below(&s->rng_f, 3u));   /* P ∈ {2,3,4}, 1..3 */
-            e->next_bzzt = s->now + fluo_exp(&s->rng_f, s->bzzt_mean) + 1u;
-            s->total++;
-            s->last_events++;
+            if (s->keep && tx_rand(&s->rng_f) >= s->keep) {   /* (DIVIDE below x1: the surge's candidate lost, its
+                                                                * successor waits) */
+                e->next_bzzt = s->now + fluo_exp(&s->rng_f, s->bzzt_mean) + 1u;
+            } else {
+                fire_surge(s, e, tx_rand_below(&s->rng_f, 3u), 1u + tx_rand_below(&s->rng_f, 3u));   /* P ∈ {2,3,4}, 1..3 */
+                e->next_bzzt = s->now + fluo_exp(&s->rng_f, s->bzzt_mean) + 1u;
+                s->total++;
+                s->last_events++;
+            }
         }
 
         /* the block's amps (control rate: 64-bit products) */

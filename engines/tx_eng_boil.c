@@ -150,7 +150,8 @@ static void boil_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void boil_param(void *st, uint8_t id, uint8_t val)
 {
     boil_t *s = (boil_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;       /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         uint32_t cut, i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NH ? NH : val);
@@ -220,8 +221,10 @@ TX_AUDIO_CODE static void boil_render(void *st, int32_t *mix, unsigned n)
     lvq = tx_cloud_level(&s->cloud);                        /* held keys and the released ones cooling, Q15 */
     {   /* the surges: the boil's rate wanders (two low-passed random processes, as stream's EDDY) */
         int32_t m;
-        s->e1 += (tx_rand_s15(r) - s->e1) >> 6;             /* ~0.4 Hz */
-        s->e2 += (tx_rand_s15(r) - s->e2) >> 3;             /* ~3.5 Hz */
+        if (tx_cloud_tick(&s->cloud)) {                     /* (DIVIDE below x1: the surges that much slower) */
+            s->e1 += (tx_rand_s15(r) - s->e1) >> 6;         /* ~0.4 Hz */
+            s->e2 += (tx_rand_s15(r) - s->e2) >> 3;         /* ~3.5 Hz */
+        }
         /* the rate's log2 (Q16), sd ~0.4 octave at SURGE 48, ~2.8 at 127 (clamped at +-3 oct): the boil surges and slackens */
         m = (int32_t)(((int64_t)(s->e1 * 4 + s->e2 * 2) * s->surge_d) >> 10);
         m = m > (3 << 16) ? (3 << 16) : m < -(3 << 16) ? -(3 << 16) : m;
