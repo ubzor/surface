@@ -58,7 +58,7 @@ def families():
     t = t[t.rindex("static const ls_family_t LS[LS_N] = {"):]
     out = []
     for m in re.finditer(r'^\s*\{"([^"]+)", \d+, \{(.*)\}\},\s*$', t, re.M):
-        out.append((m.group(1), re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+\}', m.group(2))))
+        out.append((m.group(1), re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+, \d+\}', m.group(2))))
     return out
 
 

@@ -92,7 +92,6 @@ typedef struct {
     tx_vary_t vy;
 } sparks_t;
 
-static int32_t log2_q16(uint32_t x) { return (32 << 16) - (int32_t)(tx_neglog2_q12(x) << 4); }
 
 static void set_param(sparks_t *s, unsigned id, unsigned v)
 {
@@ -107,18 +106,18 @@ static void set_param(sparks_t *s, unsigned id, unsigned v)
     case P_DIST: {
         int32_t rl2 = (int32_t)(v * 3428u);                  /* log2(r / r0), Q16: 0 .. 6.64 (0.1 .. 10 m) */
         uint32_t x = 65536u + (uint32_t)(((uint64_t)(uint32_t)rl2 * 23808u) >> 16);   /* 1 + 0.524 ln 2 log2: Q16 */
-        int32_t l = log2_q16(x) - (16 << 16);                /* log2(1 + sigma0 ln(r/r0)), Q16 */
+        int32_t l = tx_log2_q16(x) - (16 << 16);                /* log2(1 + sigma0 ln(r/r0)), Q16 */
         s->len_l2 = l / 2;
         s->att_l2 = -rl2 - l / 2;
         break;
     }
-    case P_CORONA: s->corona = v ? (int32_t)tx_exp2((15 << 16) - (int32_t)((127u - v) * 3612u)) : 0; break;   /* -42 .. 0 dB */
+    case P_CORONA: s->corona = v ? (int32_t)tx_exp2_f((15 << 16) - (int32_t)((127u - v) * 3612u)) : 0; break;   /* -42 .. 0 dB */
     case P_BODY: {
         unsigned i;
         uint32_t qx16 = 48u + v * 272u / 127u;               /* Q x 16: 3 .. 20 */
         s->q = (int32_t)((16u << 14) / qx16);
         s->wet = (int32_t)v * 258;
-        for (i = 0; i < NB; i++) s->f[i] = tx_sin_q15(BODY_HZ[i] * 97391u >> 1);   /* 2 sin(pi f / fs), Q14 */
+        for (i = 0; i < NB; i++) s->f[i] = tx_sin_f(BODY_HZ[i] * 97391u >> 1);   /* 2 sin(pi f / fs), Q14 */
         break;
     }
     default: break;
@@ -155,7 +154,8 @@ static void sparks_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void sparks_param(void *st, uint8_t id, uint8_t val)
 {
     sparks_t *s = (sparks_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) s->limit = (uint8_t)(val < 1u ? 1u : val > SPARK_MAX ? SPARK_MAX : val);
     else if (id == TX_PID_LEVEL) s->level = tx_level_q15(val > 127u ? 127u : val);
     else set_param(s, id, val);
@@ -205,7 +205,7 @@ static void spark(sparks_t *s, const tx_event_t *e)
         ph = (u >> 4) & 255u;
         {   /* the split keeps the doublet's energy: x sqrt(2 / (6 p^2 - 6 p + 2)), p the onset's fraction */
             uint32_t en = 6u * ph * ph + 131072u - 1536u * ph;   /* Q16: 0.5 .. 2 */
-            int32_t sc = (int32_t)tx_exp2((((17 << 16) - log2_q16(en)) >> 1) + (12 << 16));   /* Q12: 1 .. 2 */
+            int32_t sc = (int32_t)tx_exp2((((17 << 16) - tx_log2_q16(en)) >> 1) + (12 << 16));   /* Q12: 1 .. 2 */
             a = (a * sc) >> 12;
         }
         b = (int32_t)(((uint32_t)a * (SPK_TAIL + (((u & 15u) * (32768u - SPK_TAIL)) >> 4))) >> 15);

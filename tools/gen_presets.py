@@ -94,7 +94,7 @@ def sounds():
     t = t[: t.index("};", a) + 2]
     out = {}
     for i, m in enumerate(re.finditer(r'^\s*\{"([^"]+)", \d+, \{(.*)\}\},\s*$', t, re.M)):
-        out[FAM[i]] = re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+\}', m.group(2))
+        out[FAM[i]] = re.findall(r'\{"([^"]+)", "[^"]+", \d+, \d, \d+, \d+\}', m.group(2))
     assert len(out) == len(FAM), f"landscapes.h: {len(out)} families, not the {len(FAM)} the letters cover"
     return out
 

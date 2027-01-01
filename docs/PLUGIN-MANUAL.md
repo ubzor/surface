@@ -5,7 +5,7 @@
 wind, storms, insects and birds, computed from physical models on up to 16 lanes and shaped through its own effects.**
 
 The Textura plugin is the FM-1 firmware running inside your music software: field-recording sounds made from
-physical models, to sit under a track or to be one. It plays the same 103 engines, the same presets and landscapes,
+physical models, to sit under a track or to be one. It plays the same 130 engines, the same presets and landscapes,
 and the same effects and modulation as the FM-1, from MIDI tracks, with a window of its own. It comes as CLAP, VST3
 and Audio Unit for macOS, and as CLAP and VST3 for Windows and Linux.
 
@@ -187,6 +187,12 @@ Click the tempo key (between UNDO and PLAY ALL) for its panel; click outside it,
   plays. **OWN** always plays the plugin's own tempo, whatever the DAW does.
 - The own tempo is kept while the DAW's leads: choose OWN again and it comes back. The project keeps FOLLOW and the
   own tempo, not the DAW's.
+- **DIVIDE**, right under the tempo, divides or multiplies it for the sounds: ÷256 .. ×1 .. ×16 (×1 at first),
+  with the tempo the sounds then play at in red at its right (`= 30.0 BPM`). It works on the own tempo and the
+  DAW's alike, and changes when things happen, never how many or how active: at ÷4 everything happens four times
+  slower (events, LFOs, envelopes, the groove, the slow wander) while each event keeps its own sound. Click its
+  arrows or turn the wheel; double-click for ×1. The project keeps it, as the tempo; while it is not ×1 the tempo key
+  shows it in red ("120.0 BPM ÷4"). The grain delay's SYNC follows the plain tempo ([DIVIDE](MANUAL.md#divide)).
 
 **GROOVE**, at the right: the groove places the events of the lanes whose sounds can follow a pulse on its beats, as
 on the FM-1 ([the groove](MANUAL.md#the-groove)).
@@ -199,6 +205,8 @@ on the FM-1 ([the groove](MANUAL.md#the-groove)).
   part, shown after it: `AUTO: PULSE`), **PULSE**, **OFFBEAT**, **FILL**, then **2 PER 4 BEATS** ... **9 PER 4
   BEATS** (a cycle of its own; the span in beats as the groove's TYPE has it). A sound that does not follow a pulse says **FLOWS FREE**: its name is dim and its role
   waits until it gets a sound that does. More lanes than fit: the wheel scrolls them (**LANES 1-10 OF 16**).
+- Under a DIVIDE slower than ×1 the pulses span the divided beats: their marks that much further apart, the
+  DIVIDE in red at the right (`÷16`).
 - The selected lane's role and pulse are in the [drawer](#the-drawer) too.
 
 ### HELP and the tour
@@ -326,7 +334,7 @@ with a light top edge, a red rail along its left edge (red: the selected lane), 
   its value in its own unit, and what it does (the FM-1 manual's line for it, wrapped to the card; one too long for
   it shows whole when the mouse rests on the card; two lines, light enough to read at a glance). A card a source moves has a red name, its reach and live tick, and a tag for each source. The
   engine's **DIST** card is here too (the MAP's near and far).
-- **At the right**: the lane's **PAN**, **LEVEL**, and its **GROOVE** role (FREE, AUTO, PULSE, OFFBEAT, FILL, 2 to 9
+- **At the right**: the lane's **PAN**, **LEVEL** and its **GROOVE** role (FREE, AUTO, PULSE, OFFBEAT, FILL, 2 to 9
   PER n BEATS: the FM-1's PART and CYCLE in one list) with its pulse under it, as in the
   [tempo and groove](#tempo-and-groove) panel.
 
@@ -577,12 +585,12 @@ Three kinds of dice roll new sounds, as the FM-1's OCT- and OCT+ pressed togethe
 Opens from a lane's swap-icon button (in its row or at the top of the place), **CHANGE ENGINE** in the drawer, or with
 **Return** for the selected lane. The header reads **ENGINE FOR LANE n**.
 
-- **Left**: the ten families, with how many engines each has.
+- **Left**: the fourteen families, with how many engines each has.
 - **Middle**: the family's engines, each with its source at the right. **L1** (L2 ...) marks the engines lanes play now;
   **▶** marks the one the lane plays.
 - **Right**: the engine under the cursor: its family and source, what it is in one line, the lane's live event line and
   level, **▶ PREVIEW** / **■ STOP**, the preview's **MANY** and **ACTIVE**, and its source's colour row.
-- **Type** to search all 103 engines by name, family or source. Backspace deletes.
+- **Type** to search all 130 engines by name, family or source. Backspace deletes.
 - **Up / down** move the cursor; **left / right** change the family; the wheel scrolls.
 
 **Every engine you move to plays on the lane**: a click at once, the arrow keys once they rest, or **▶ PREVIEW**. A
@@ -606,7 +614,7 @@ What each engine is and what its cards do: [the engines](MANUAL.md#5-the-sounds)
 Opens from the scene name in the top bar.
 
 - **Left**: **MINE** (your user presets, when there are any), **FACTORY**, the eleven families of presets (Rain, Storm,
-  Coast, River & lake, Forest, Meadow, Night, Fire, Stone & sand, Ice & winter, Dreams), and **START FROM**, the ten
+  Coast, River & lake, Forest, Meadow, Night, Fire, Stone & sand, Ice & winter, Dreams), and **START FROM**, the fourteen
   **Landscapes**.
 - **Middle**: the presets, each with its code and how many lanes it uses.
 - **Right**: the preview. Where its lanes stand, and each lane's engine with its HOW MANY and HOW ACTIVE.
@@ -725,11 +733,11 @@ generic view of the plugin) for automation, and MIDI CCs and NRPNs reach them to
 | **MIDI** | **MIDI KEYS**: PLAY or FM-1 KEYS (not automatable) |
 | **Lane 1** ... **Lane 16** | `L1 ENGINE`, `L1 HOW MANY`, `L1 HOW ACTIVE`, `L1 LEVEL`, `L1 PAN`, `L1 CARD 1` to `L1 CARD 8`, `L1 GROOVE PART`, `L1 GROOVE CYCLE` |
 | **Grain delay**, **Reverb**, **Compressor**, **Drive**, **Filter**, **M/S** | The effects, as on their FM-1 pages ([the effects](MANUAL.md#7-the-effects)) |
-| **Groove**, **Keys**, **MIDI** | The groove, the scale, the MIDI channels, EFFECTS ON LOAD, LANES |
+| **Groove**, **Keys**, **MIDI** | The groove and DIVIDE (`DIVIDE`), the scale, the MIDI channels, EFFECTS ON LOAD, LANES |
 | **LFO**, envelopes, followers, matrix | LFO 1 to 8, ENV 1 and 2, FOLLOW 1 and 2, MOD 1 to 16, MOD CC |
 | **Output** | **OUTPUT**: SPEAKERS or HEADPHONES; **BINAURAL AMOUNT** 0 to 100 %; **HEAD SIZE** ([BINAURAL](#binaural)) |
 
-486 parameters in all. Their ids never change between versions, so automation stays put.
+487 parameters in all. Their ids never change between versions, so automation stays put.
 
 - **A lane's cards** (CARD 1 to 8) mean what the lane's engine says: a rain engine's cards are not a bird's. The FM-1
   manual lists every engine's cards ([the engines](MANUAL.md#5-the-sounds)). A card's value is 0 to 127 over the card's

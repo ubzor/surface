@@ -185,21 +185,21 @@ static void set_param(fire_t *s, unsigned id, unsigned v)
     case P_SIZE: {
         uint32_t fpk;
         s->d_l2 = -217706 + (int32_t)(v * 2531u);           /* log2(0.1 m) + v log2(30) / 127, Q16 */
-        fpk = tx_exp2(566323 - (int32_t)v * 900 + s->k->fpk * 4096);   /* 400 Hz -> 120 Hz (1.74 oct down): broad and */
+        fpk = tx_exp2_f(566323 - (int32_t)v * 900 + s->k->fpk * 4096);   /* 400 Hz -> 120 Hz (1.74 oct down): broad and */
         tx_noise_band(&s->roar, fpk, 8, TX_NOISE_BAND);      /* low, as the campfire recordings (Q 0.5, no tilt: */
         tx_noise_tilt(&s->roar, s->k->tilt);                 /* -6 dB/oct above; a torch: steeper) */
         /* f_p = 0.52 sqrt(g / D) = 1.6287 / sqrt(D) Hz; the phase step per block: f_p x 256 / fs x 2^32 */
-        s->fw = (uint32_t)(((uint64_t)tx_exp2(1656437 - s->d_l2 / 2) * s->k->fspd) >> 4);
+        s->fw = (uint32_t)(((uint64_t)tx_exp2_f(1656437 - s->d_l2 / 2) * s->k->fspd) >> 4);
         /* a bigger fire burns more wood: the roar (the heat released) and the crackling surface ~ sqrt(D / D0), D0 the
          * default 0.38 m (SIZE 50): -5.8 dB at 0.1 m .. +9 dB at 3 m */
-        s->szg = (int32_t)tx_exp2((s->d_l2 - D0_L2) / 2 + (15 << 16));
+        s->szg = (int32_t)tx_exp2_f((s->d_l2 - D0_L2) / 2 + (15 << 16));
         set_param(s, P_MOIST, s->p[P_MOIST]);
         break;
     }
     case P_MOIST: {                                          /* 1 .. 30 /s, Q8, re the kind */
-        uint32_t r = tx_knob_exp(v, 256u, 321580);
+        uint32_t r = tx_knob_exp_f(v, 256u, 321580);
         if (s->k->rate) {
-            r = (uint32_t)(((uint64_t)r * tx_exp2(s->k->rate * 256 + (16 << 16))) >> 16);
+            r = (uint32_t)(((uint64_t)r * tx_exp2_f(s->k->rate * 256 + (16 << 16))) >> 16);
             if (r > (64u << 8)) r = 64u << 8;                /* at most 64 /s a log (CPU: the densest kinds) */
         }
         s->rcap = r > (64u << 8) ? r : 64u << 8;           /* (the CPU: SIZE and gusts: to 64 /s, or MOIST's; 32 /s
@@ -248,7 +248,7 @@ static void fire_init(void *st, uint32_t seed)
     {   /* the truncated power law b = 1.4: pinv = 1 / 0.4, Lmax = RANGE x 0.4 */
         int32_t lmax = (int32_t)((RANGE_L2 * 1638) >> 12);
         s->pinv = (int32_t)((1u << 24) / 1638u);
-        s->pm = 0xFFFFFFFFu - tx_exp2((32 << 16) - lmax * 16);
+        s->pm = 0xFFFFFFFFu - tx_exp2_f((32 << 16) - lmax * 16);
     }
     s->limit = 8;
     for (i = 0; i < NP; i++) set_param(s, i, PARAMS[i].def);
@@ -266,7 +266,8 @@ static void fire_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void fire_param(void *st, uint8_t id, uint8_t val)
 {
     fire_t *s = (fire_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NH ? NH : val);
@@ -280,7 +281,7 @@ static void fire_param(void *st, uint8_t id, uint8_t val)
 static int32_t draw_size(fire_t *s)
 {
     uint32_t u = 0xFFFFFFFFu - (uint32_t)(((uint64_t)tx_rand(&s->cloud.rng) * s->pm) >> 32);
-    int32_t x = (int32_t)(((int64_t)tx_neglog2_q12(u) * s->pinv) >> 12);
+    int32_t x = (int32_t)(((int64_t)tx_neglog2_f(u) * s->pinv) >> 12);
     return x > RANGE_L2 ? RANGE_L2 : x;
 }
 
@@ -407,7 +408,8 @@ TX_AUDIO_CODE static void fire_render(void *st, int32_t *mix, unsigned n)
         any = 1;
     }
     {   /* flicker (E14) + wander + gusts (DRAUGHT) -> the roar gain, sqrt of the summed heat */
-        int32_t d = s->p[P_DRAUGHT] * 258, am, sq, wd;
+        int32_t d = s->p[P_DRAUGHT] * 258, am, sq, wd, tk = tx_cloud_tick(&s->cloud);   /* (DIVIDE below x1: the wander
+                                                              * and the gusts that much slower; the puffs, the flame's own) */
         uint32_t x = (uint32_t)heat;                         /* <= 8 x 2^15 */
         {   /* the puffs: a fire is many flames puffing out of step, so each puff is its own: its period at random
              * within +-0.75 oct of f_p's (log-uniform), its depth 0.3 .. 1.3; a broad peak around f_p, never a
@@ -419,16 +421,18 @@ TX_AUDIO_CODE static void fire_render(void *st, int32_t *mix, unsigned n)
                 s->fdg = 9830 + (int32_t)tx_rand_below(r, 32768u);
             }
         }
-        s->wander += (tx_gauss_q12(r) * 4 - s->wander) >> 5;   /* ~1 Hz */
+        if (tk) s->wander += (tx_gauss_q12(r) * 4 - s->wander) >> 5;   /* ~1 Hz */
         wd = (s->wander * (2048 + (d >> 3))) >> 12;          /* (a chimney's draw swells it deeper) */
         if (s->k->chim) wd *= s->k->chim;
         /* gusts (DRAUGHT): a gust comes now and then (~0.1 .. 1.4 /s), lasts ~0.5 .. 2 s, and blows harder in a draught;
          * the roar follows it within ~0.1 s */
-        if (s->p[P_DRAUGHT] && (tx_rand(r) >> 20) < (uint32_t)s->p[P_DRAUGHT] / 8u + 1u)
-            s->gtg += 8192 + (int32_t)tx_rand_below(r, 16384u);
-        s->gtg -= (s->gtg >> 7) + (s->gtg > 0);
-        if (s->gtg > 32768) s->gtg = 32768;
-        s->gust += (s->gtg - s->gust) >> 4;
+        if (tk) {
+            if (s->p[P_DRAUGHT] && (tx_rand(r) >> 20) < (uint32_t)s->p[P_DRAUGHT] / 8u + 1u)
+                s->gtg += 8192 + (int32_t)tx_rand_below(r, 16384u);
+            s->gtg -= (s->gtg >> 7) + (s->gtg > 0);
+            if (s->gtg > 32768) s->gtg = 32768;
+            s->gust += (s->gtg - s->gust) >> 4;
+        }
         {
             int32_t fd = 6554 + (d >> 1);
             if (s->k->flick != 128u) fd = (fd * s->k->flick) >> 7;

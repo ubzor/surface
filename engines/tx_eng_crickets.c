@@ -165,7 +165,7 @@ static void set_param(crickets_t *s, unsigned id, unsigned v)
         unsigned i;
         set_timing(s);
         for (i = 0; i < 8; i++)                              /* the far callers' carriers: CV 6 % (N1) */
-            s->finc[i] = (uint32_t)(((uint64_t)sp_of(s)->f0 * 97391u * tx_exp2(s->sz_l2 + ((tx_gauss_q12(&s->cloud.rng) * 2789) >> 12) + (16 << 16))) >> 16);
+            s->finc[i] = (uint32_t)(((uint64_t)sp_of(s)->f0 * 97391u * tx_exp2_f(s->sz_l2 + ((tx_gauss_q12(&s->cloud.rng) * 2789) >> 12) + (16 << 16))) >> 16);
         break;
     }
     case P_SYNC: tx_chorus_set(&s->ch, (int32_t)v * 258, s->ch.cv_q15, (uint32_t)s->ch.t_eff, (uint32_t)s->ch.x_len); break;
@@ -173,7 +173,7 @@ static void set_param(crickets_t *s, unsigned id, unsigned v)
     case P_SIZE: {                                           /* +-0.5 oct; the callers there now (and the far ones)
                                                               * retuned with it */
         int32_t l2 = (64 - (int32_t)v) * 512, d = l2 - s->sz_l2;
-        uint32_t k = tx_exp2(d + (16 << 16));
+        uint32_t k = tx_exp2_f(d + (16 << 16));
         unsigned i;
         s->sz_l2 = l2;
         if (d) {
@@ -198,7 +198,7 @@ static void crickets_init(void *st, uint32_t seed)
     tx_chorus_init(&s->ch);
     tx_itone_env(s->env, 18022);                             /* the peak 0.55 through the pulse (recordings 0.41-0.61) */
     for (i = 0; i < NV; i++) s->c[i].em = 0xFF;
-    for (i = 0; i < 8; i++) { s->vph[i] = tx_rand(&s->cloud.rng); s->fbl[i] = 1u + tx_rand_below(&s->cloud.rng, 400u); }
+    for (i = 0; i < 8; i++) { s->vph[i] = tx_rand(&s->cloud.rng); s->fbl[i] = 1u + tx_rand_below_f(&s->cloud.rng, 400u); }
     s->limit = 16;
     s->q15 = 32768;
     for (i = 0; i < NP; i++) set_param(s, i, PARAMS[i].def);
@@ -218,7 +218,8 @@ static void crickets_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void crickets_param(void *st, uint8_t id, uint8_t val)
 {
     crickets_t *s = (crickets_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);
@@ -323,7 +324,7 @@ static void spawn(crickets_t *s, const tx_event_t *e)
                                                              * the start was louder than what follows) */
         return;
     }
-    ki = (uint32_t)(((uint64_t)sp_of(s)->f0 * 97391u * tx_exp2(((int32_t)e->note - 60) * 2731 + s->sz_l2 + (16 << 16))) >> 16);
+    ki = (uint32_t)(((uint64_t)sp_of(s)->f0 * 97391u * tx_exp2_f(((int32_t)e->note - 60) * 2731 + s->sz_l2 + (16 << 16))) >> 16);
     for (i = 0; i < s->limit; i++) {
         const cricket_t *c = &s->c[i];
         uint32_t d;
@@ -350,7 +351,8 @@ static void field_block(crickets_t *s, unsigned n)
     }
     for (i = 0; i < s->limit; i++) {
         cricket_t *c = &s->c[i];
-        if (!c->alive || c->stop || --c->bl) continue;
+        if (!c->alive || c->stop || (!c->sing && !tx_cloud_tick(&s->cloud)) || --c->bl) continue;   /* (DIVIDE below x1:
+                                                              * the pauses that much longer; a bout, its song, real time) */
         if (!c->sing) { bout_start(s, i, tx_rand_below(&s->cloud.rng, n)); continue; }
         bout_end(s, i);
         if (want && !c->keyed && tx_rand_below(&s->cloud.rng, 5u + act(s) / 6u) == 0u)
@@ -421,7 +423,8 @@ TX_AUDIO_CODE static void crickets_render_raw(void *st, int32_t *mix, unsigned n
         for (i = 0; i < NFAR; i++) {
             uint32_t ph = s->vph[i];
             s->vph[i] += s->vinc[i] + (s->vinc[i] >> 4) * (i & 3);   /* spread +-10 % (ours) */
-            if (g && !--s->fbl[i]) {                         /* each sings in bouts too */
+            if (g && (s->fsing[i] || tx_cloud_tick(&s->cloud)) && !--s->fbl[i]) {   /* each sings in bouts too (DIVIDE
+                                                              * below x1: its pauses longer) */
                 s->fsing[i] ^= 1u;
                 s->fbl[i] = s->fsing[i] ? tx_pop_bout(&LAW, &s->cloud.rng, act(s), 2u) : tx_pop_pause(&LAW, &s->cloud.rng, act(s));
             }

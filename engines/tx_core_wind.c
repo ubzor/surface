@@ -2,6 +2,7 @@
 /* Textura WIND core (tx_core_wind.h): the speed, then five noise paths shaped by it. */
 #include "tx_core_wind.h"
 #include "tx_core_life.h"
+#include "tx_rate.h"
 
 #define RUSH_REF 8200              /* the rush's gain at 10 m/s (Q15; calibrated by render against the references) */
 #define RUST_REF 1040              /* the rustle's at 10 m/s, FOLIAGE 127 */
@@ -10,7 +11,6 @@
 #define WH_REF 8000                /* a whoosh's at 10 m/s, WHOOSH 127, size 1 */
 
 /* log2 of an integer, Q16 */
-static int32_t ilog2(uint32_t x) { return (32 << 16) - (int32_t)(tx_neglog2_q12(x) << 4); }
 /* a one-pole's coefficient for a corner at f Hz, Q15: 1 - exp(-2 pi f / fs) */
 static int32_t op_coef(uint32_t f)
 {
@@ -58,11 +58,11 @@ static void whoosh_spawn(tx_wind_t *w, int32_t size_q15, int32_t lfc)
     for (i = 0; i < w->limit && i < TX_WIND_NW; i++) if (!w->wv[i].on) { v = &w->wv[i]; break; }
     if (!v || !w->whoosh) return;
     v->on = 1;
-    v->k = 65536 / (((34 + (int32_t)tx_rand_below(&w->rng, 104u)) * w->k.wt) >> 8);   /* the pulse's pole: 0.2 .. 0.8 s (x kind) */
+    v->k = 65536 / (((34 + (int32_t)tx_rand_below_f(&w->rng, 104u)) * w->k.wt) >> 8);   /* the pulse's pole: 0.2 .. 0.8 s (x kind) */
     v->x1 = 1 << 19; v->x2 = 0;
-    v->lf0 = lfc + w->k.wo + (int32_t)tx_rand_below(&w->rng, 65536u) * 2;   /* 0 .. +2 octaves over the rush (+ kind) */
-    v->dep = 39322 + (int32_t)tx_rand_below(&w->rng, 65536u);  /* its sweep: 0.6 .. 1.6 octaves */
-    v->q = 262144 / (w->k.wq0 + (int32_t)tx_rand_below(&w->rng, (uint32_t)(w->k.wq1 - w->k.wq0 + 1)));   /* Q (kind) */
+    v->lf0 = lfc + w->k.wo + (int32_t)tx_rand_below_f(&w->rng, 65536u) * 2;   /* 0 .. +2 octaves over the rush (+ kind) */
+    v->dep = 39322 + (int32_t)tx_rand_below_f(&w->rng, 65536u);  /* its sweep: 0.6 .. 1.6 octaves */
+    v->q = 262144 / (w->k.wq0 + (int32_t)tx_rand_below_f(&w->rng, (uint32_t)(w->k.wq1 - w->k.wq0 + 1)));   /* Q (kind) */
     v->amp = size_q15;
     v->g = 0;
     w->events++; w->total++;
@@ -81,13 +81,13 @@ static void gust(tx_wind_t *w, int32_t a, int32_t rise, int32_t decay)
 
 void tx_wind_press(tx_wind_t *w, uint8_t vel)
 {
-    int32_t a = (8000 + (int32_t)vel * 200) * (19661 + (int32_t)tx_rand_below(&w->rng, 26214u)) >> 15;   /* x 0.6 .. 1.4 */
+    int32_t a = (8000 + (int32_t)vel * 200) * (19661 + (int32_t)tx_rand_below_f(&w->rng, 26214u)) >> 15;   /* x 0.6 .. 1.4 */
     w->held = 1;
-    if (w->press_wait && tx_rand_below(&w->rng, 3u)) return;   /* presses within ~0.4 s of a gust: a third of them a
+    if (w->press_wait && tx_rand_below_f(&w->rng, 3u)) return;   /* presses within ~0.4 s of a gust: a third of them a
                                                               * whoosh, none a new gust (a burst of keys is not a gale) */
     if (!w->press_wait) {
         w->press_wait = 70u;
-        gust(w, a, 26 + (int32_t)tx_rand_below(&w->rng, 43u), 138 + (int32_t)tx_rand_below(&w->rng, 206u));
+        gust(w, a, 26 + (int32_t)tx_rand_below_f(&w->rng, 43u), 138 + (int32_t)tx_rand_below_f(&w->rng, 206u));
     }
     whoosh_spawn(w, 16384 + (int32_t)vel * 160, w->lfr ? w->lfr : 539284 /* 300 Hz */);
 }
@@ -127,16 +127,22 @@ TX_AUDIO_CODE void tx_wind_block(tx_wind_t *w, int32_t *out, unsigned n)
     tx_rng_t *r = &w->rng;
     int32_t t, ti, rel, u, ue, l2, l2e, lfr, rg, lg, bg, be, lfl;
     unsigned i, j;
+    int tick;
     if (!n) return;
     w->events = 0;
+    tick = tx_slow_tick(&w->sacc, w->keep);                  /* (DIVIDE below x1: the weather steps only now and then:
+                                                              * the speed's walks, the gusts' rise and fall, all that much
+                                                              * slower; the eddies' flutter, the sound's own, real time) */
     /* ---- the speed: the walks (16, 4, 1, 0.25, 0.06 s: k = 1 / tau, g = sqrt(2 / tau), per block) */
     {
         static const int32_t K[5] = { 24, 95, 381, 1524, 6096 }, G[5] = { 883, 1766, 3533, 7067, 14130 };
         static const int32_t W[5] = { 23593, 17695, 11796, 7209, 6554 };   /* -5/3-like: the slow ones weigh most */
         t = 0;
         for (i = 0; i < 5; i++) {
-            w->w[i] += -((w->w[i] * K[i]) >> 16) + ((tx_life_gauss(r) * G[i]) >> 12);
-            w->w[i] = clampi(w->w[i], -98304, 98304);
+            if (tick) {
+                w->w[i] += -((w->w[i] * K[i]) >> 16) + ((tx_life_gauss(r) * G[i]) >> 12);
+                w->w[i] = clampi(w->w[i], -98304, 98304);
+            }
             t += ((w->w[i] >> 3) * W[i]) >> 12;
         }
         w->fast += -((w->fast * 15240) >> 16) + ((tx_life_gauss(r) * 22346) >> 12);   /* tau 25 ms */
@@ -150,8 +156,8 @@ TX_AUDIO_CODE void tx_wind_block(tx_wind_t *w, int32_t *out, unsigned n)
     if (w->press_wait) w->press_wait--;
     if (w->U) {
         uint32_t pr = ((uint32_t)w->grate * (w->nsrc + 1u)) >> 1;   /* (COUNT: more gust sources, x 1 .. 2.5) */
-        if (w->clu) { w->clu--; pr *= 3u; }
-        if ((tx_rand(r) >> 16) < pr) {
+        if (w->clu) { if (tick) w->clu--; pr *= 3u; }
+        if ((tx_rand(r) >> 16) < pr && (!w->keep || tx_rand(r) < w->keep)) {   /* (RATE below x1: fewer gusts) */
             int32_t e = expo(r), a = (int32_t)tx_exp2((e * 3 / 2) * 16 + (15 << 16) - 200463);   /* 0.12 x 2^(1.5 E) */
             if (a > 22938) a = 22938;
             a = (a * (24 + w->gusty)) / 151;                 /* (x 0.16 .. 1 with GUST: a steady wind's gusts are small) */
@@ -162,14 +168,18 @@ TX_AUDIO_CODE void tx_wind_block(tx_wind_t *w, int32_t *out, unsigned n)
             if (a > 6554 && (tx_rand(r) & 1u)) whoosh_spawn(w, 16384 + a, w->lfr);
         }
     }
-    w->gtgt -= (w->gtgt * w->kd) >> 16;
-    w->gcur += ((w->gtgt - w->gcur) * w->kr) >> 16;
+    if (tick) {
+        w->gtgt -= (w->gtgt * w->kd) >> 16;
+        w->gcur += ((w->gtgt - w->gcur) * w->kr) >> 16;
+    }
     /* (~24 s: U stays the mean, gusts over lulls). The window grows from 1.5 s at the start to that: from 0 it took
      * ~30 s to learn the gusts' (and the keys' presses') own mean, and all that time they blew on top of U, a lane
      * opening 8 dB louder than it then played (a running mean over what there is so far, 32-bit division per block) */
-    if (w->gn < 4096u) w->gn++;
-    w->gmean += (w->gcur - w->gmean) / (int32_t)(w->gn < 256u ? 256u : w->gn);
-    w->gcol -= w->gcol >> 9;                                 /* (the colour fades over ~3 s) */
+    if (tick) {
+        if (w->gn < 4096u) w->gn++;
+        w->gmean += (w->gcur - w->gmean) / (int32_t)(w->gn < 256u ? 256u : w->gn);
+        w->gcol -= w->gcol >> 9;
+    }                                 /* (the colour fades over ~3 s) */
     /* the key's envelope: on in ~0.4 s; released, the wind dies over ~4 s */
     if (w->held) w->env += (32768 - w->env) >> 6;
     else { w->env -= (w->env >> 8) + 1; if (w->env < 0) w->env = 0; }
@@ -185,9 +195,9 @@ TX_AUDIO_CODE void tx_wind_block(tx_wind_t *w, int32_t *out, unsigned n)
     }
     w->u = u;
     /* ---- the paths' levels and colours */
-    l2 = u > 40 ? ilog2((uint32_t)u) - (12 << 16) - 217706 : -(8 << 16);   /* log2(u / 10) */
+    l2 = u > 40 ? tx_log2_q16((uint32_t)u) - (12 << 16) - 217706 : -(8 << 16);   /* log2(u / 10) */
     ue = u - w->k.lut * 256;                                 /* over the rustle's threshold (snow, sand lift off) */
-    l2e = ue > 40 ? ilog2((uint32_t)ue) - (12 << 16) - 217706 : -(8 << 16);
+    l2e = ue > 40 ? tx_log2_q16((uint32_t)ue) - (12 << 16) - 217706 : -(8 << 16);
     rg = lg = bg = 0;
     if (u > 40) {
         int32_t a2 = upow(l2, 8), a25 = upow(l2, 10);
@@ -196,7 +206,7 @@ TX_AUDIO_CODE void tx_wind_block(tx_wind_t *w, int32_t *out, unsigned n)
         if (ue > 40) {                                       /* the rustle (or the snow, the sand) over its threshold */
             lg = (int32_t)(((int64_t)RUST_REF * upow(l2e, 10) * w->k.lg) >> 24);
             lg = gmul(lg, fol);
-            lg = gmul(lg, (int32_t)tx_exp2((15 << 16) + (ilog2(w->nsrc) >> 1)));   /* COUNT: more canopy, + 3 dB a doubling */
+            lg = gmul(lg, (int32_t)tx_exp2((15 << 16) + (tx_log2_q16(w->nsrc) >> 1)));   /* COUNT: more canopy, + 3 dB a doubling */
         }
         {   /* the buffeting: (fast walk + gusts)+ squared */
             int32_t b = w->fast + ((t * 3) >> 2) + 16384;
@@ -250,8 +260,8 @@ TX_AUDIO_CODE void tx_wind_block(tx_wind_t *w, int32_t *out, unsigned n)
     /* rustle: flaps at R = 600 (0.3 + 1.2 FOLIAGE) (u / 5)^2 /s, each a 3 ms decay of white; HP 400 Hz, two
      * low-pass poles at 1.5 kHz (u / 4)^0.7 (x SCALE, up to x 1.6 with FOLIAGE: leaves are brighter than grass) */
     if (lg || w->lg) {
-        int32_t lR = 604820 + ilog2((uint32_t)(77 + w->foliage * 2)) - (8 << 16) + ((w->k.lp * (l2e + 65536)) >> 8)
-                   + w->k.lr + ilog2(w->nsrc);              /* log2 R (COUNT: more canopy, more flaps) */
+        int32_t lR = 604820 + tx_log2_q16((uint32_t)(77 + w->foliage * 2)) - (8 << 16) + ((w->k.lp * (l2e + 65536)) >> 8)
+                   + w->k.lr + tx_log2_q16(w->nsrc);              /* log2 R (COUNT: more canopy, more flaps) */
         int32_t mean_q4, norm, a400 = op_coef((uint32_t)w->k.lhp), lk, sh = w->k.lsh, dg = ((lg - w->lg) * 256) / (int32_t)n, g = w->lg << 8;
         int32_t le = w->le, lhp = w->lhp, llp = w->llp, ll2 = w->llp2;
         int32_t acc[16] = {0};                              /* (cleared as it is read: zeroed once a block) */

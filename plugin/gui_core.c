@@ -638,13 +638,52 @@ static int comp_ms_text(uint32_t id, int v, char *out, uint32_t n)
 }
 /* a value's text as the window shows it: the app's own (its page's: "4.2 kHz", a card in its unit), or, while the
  * window's own write waits for the app, the host's text of it */
-static void vtext(const txg_t *g, uint32_t id, char *out, uint32_t n)
+static void vtext_(const txg_t *g, uint32_t id, char *out, uint32_t n)
 {
     int i = txp_param_index(id), v = txp_ui_get(g->c, id);
     if (i < 0) { out[0] = 0; return; }
     if (comp_ms_text(id, v, out, n)) return;
     if (v == g->sn.pv[i] && g->sn.ptx[i][0]) { snprintf(out, n, "%s", g->sn.ptx[i]); return; }
     ptext(id, v, out, n);
+}
+static int is_rate(uint32_t id) { return id == TXP_ID_GLOB(TXP_PG_RATE); }   /* (DIVIDE) */
+static void rate_signs(char *out, uint32_t n)   /* DIVIDE's text: the screen's x and / as the signs (x4, /16: "\xC3\x974",
+                                          * "\xC3\xB716"; x3/8: the fraction's / kept) */
+{
+    if ((out[0] == 'x' || out[0] == '/') && strlen(out) + 2u < n) {
+        int div = out[0] == '/';
+        memmove(out + 2, out + 1, strlen(out));
+        out[0] = (char)0xC3; out[1] = (char)(div ? 0xB7 : 0x97);
+    }
+}
+static void vtext(const txg_t *g, uint32_t id, char *out, uint32_t n)
+{
+    vtext_(g, id, out, n);
+    if (is_rate(id)) rate_signs(out, n);
+}
+#define RATE_X1 16                       /* (rate.c: the steps' x1, TX_RATE_X1) */
+/* what lane k plays at (DIVIDE now, a route's step or the user's: "\xC3\xB716", "\xC3\x971.5"), 0 when x1 */
+static int plays_text(const txg_t *g, int k, char *out, uint32_t n)
+{
+    const txp_ui_lane_t *l = &g->sn.ui.lane[k];
+    unsigned a = l->rnum, b = l->rden;
+    if (!a || !b || a == b) { snprintf(out, n, "\xC3\x97" "1"); return 0; }
+    if (a == 3u && b == 2u) snprintf(out, n, "x1.5");
+    else if (a == 2u && b == 3u) snprintf(out, n, "/1.5");
+    else if (b == 1u) snprintf(out, n, "x%u", a);
+    else if (a == 1u) snprintf(out, n, "/%u", b);
+    else snprintf(out, n, "x%u/%u", a, b);
+    rate_signs(out, n);
+    return 1;
+}
+/* DIVIDE playing now (a route's step, else the value): its text, 0 when x1 */
+static int master_text(const txg_t *g, char *out, uint32_t n)
+{
+    int v = g->sn.ui.mrate;
+    if (v == RATE_X1) return 0;
+    ptext(TXP_ID_GLOB(TXP_PG_RATE), v, out, n);
+    rate_signs(out, n);
+    return 1;
 }
 static const char *snd_name(const txg_t *g, int f, int i)
 {
@@ -696,6 +735,7 @@ static int pmod(const txg_t *g, uint32_t id, int *live)
         }
         return 0;
     }
+    if (id == TXP_ID_GLOB(TXP_PG_RATE) && (u->gmod[i / 32] >> (i % 32) & 1u)) { *live = u->mrate; return 1; }
     if ((id >> 8) == 4u && i < 64) return (u->gmod[i / 32] >> (i % 32) & 1u) != 0;
     if ((id >> 8) == 4u && i >= TXP_PG_MSMID && i <= TXP_PG_MSMONO) return (u->ms_mod >> (i - TXP_PG_MSMID) & 1u) != 0;
     if ((id >> 8) == 5u && i / 16 < (int)TXP_LFO_N) return (u->src_mod[i / 16] >> (i & 15) & 1u) != 0;
@@ -1293,25 +1333,35 @@ static void tp_play(txg_t *g, frui_canvas *c, float x, float yc, float s, uint32
     frui_path_fill(c, &p, col);
     frui_path_free(&p);
 }
+/* the tempo key's width (the scene's box beside it takes the rest: fixed, so every scene's name fits at every DIVIDE) */
+static float tk_w(txg_t *g) { (void)g; return TK_W; }
 static void tempo_key(txg_t *g, frui_canvas *c, float x, float y, float h)
 {
-    char v[16];
+    char v[16], r[16];
+    int rt = master_text(g, r, sizeof r);   /* (DIVIDE not x1: red under the unit, both a size down: "120.0 BPM
+                                          * \xC3\xB74" in the key's own width) */
+    float kw = tk_w(g), us = rt ? 9.5f : 11.f;
     int on = TP_LEAD(&g->sn), ring = TP_WAIT(&g->sn), open = g->ov == OV_TEMPO, hot = g->hover_kind == TXG_W_TKEY;
     const char *un = g->sn.tsrc == TXP_TSRC_HOST ? "HOST" : on ? "CLOCK" : "BPM";
     float vw, uw, tw, tx, yc = y + h * 0.5f;
     tempo_text(v, sizeof v, on ? g->sn.tempo10 : g->sn.own10);
-    vw = TW(g, 13.f, 500.f, 0.f, FRUI_TNUM, v); uw = LBLW(g, 11.f, un);
+    vw = TW(g, 13.f, 500.f, 0.f, FRUI_TNUM, v); uw = LBLW(g, us, un);
+    if (rt) uw = fmaxf(uw, TW(g, 10.5f, 600.f, 0.f, FRUI_TNUM, r));
     int stop = !on && !ring && !g->sn.run;   /* (the own transport stopped: PLAY's triangle in the LED's place) */
-    tw = (on || ring || stop ? 13.f : 0.f) + vw + 5.f + uw; tx = x + (TK_W - tw) * 0.5f;
-    RR(g, c, x, y, TK_W, h, 3.f, open || hot ? C_SEG : C_BTN); RRS(g, c, x, y, TK_W, h, 3.f, open ? C_DIM : C_LINE);
+    tw = (on || ring || stop ? 13.f : 0.f) + vw + 5.f + uw; tx = x + (kw - tw) * 0.5f;
+    RR(g, c, x, y, kw, h, 3.f, open || hot ? C_SEG : C_BTN); RRS(g, c, x, y, kw, h, 3.f, open ? C_DIM : C_LINE);
     if (on) { CI(g, c, tx + 3.f, yc, 5.f, frui_alpha(C_RED, 0.25f)); CI(g, c, tx + 3.f, yc, 3.f, C_RED); tx += 13.f; }
     else if (ring) { RI(g, c, tx + 3.f, yc, 3.f, 1.f, C_DIM); tx += 13.f; }
     else if (stop) { tp_play(g, c, tx, yc, 9.f, C_INK); tx += 13.f; }
     tx += TX(g, c, tx, yc + CAP(g, 13.f) * 0.5f, 13.f, 500.f, 0.f, FRUI_TNUM, C_INK, v) + 5.f;
-    LBL(g, c, tx, yc + CAP(g, 11.f) * 0.5f, 11.f, on ? C_INK : C_DIM, un);
-    if (tw > TK_W - 12.f) g->top_fit = 0;
+    if (!rt) LBL(g, c, tx, yc + CAP(g, 11.f) * 0.5f, 11.f, on ? C_INK : C_DIM, un);
+    else {
+        LBL(g, c, tx, yc - 1.5f, us, on ? C_INK : C_DIM, un);
+        TX(g, c, tx, yc + 2.f + CAP(g, 10.5f), 10.5f, 600.f, 0.f, FRUI_TNUM, C_RED, r);
+    }
+    if (tw > kw - 12.f) g->top_fit = 0;
     g->tk_x = x;
-    wid_add(g, TXG_W_TKEY, -1, x, y, TK_W, h);
+    wid_add(g, TXG_W_TKEY, -1, x, y, kw, h);
 }
 static void draw_top(txg_t *g, frui_canvas *c)
 {
@@ -1320,7 +1370,7 @@ static void draw_top(txg_t *g, frui_canvas *c)
     const char *pr = g->sn.ui.preset, *sp = strchr(pr, ' ');
     /* (PLAY ALL / STOP ALL: its icon, its label at its widest, 12 each side) */
     float rw = ceilf(28.f + fmaxf(LBLW(g, 11.f, "STOP ALL"), LBLW(g, 11.f, "PLAY ALL")) + 12.f);
-    float x, bx0, xl = meter_x(g) - 146.f, xr = xl - 10.f - rw, xt = xr - 6.f - TK_W, xu = xt - 6.f - UNDO_W, xs = xu - 4.f - 50.f,
+    float x, bx0, xl = meter_x(g) - 146.f, xr = xl - 10.f - rw, xt = xr - 6.f - tk_w(g), xu = xt - 6.f - UNDO_W, xs = xu - 4.f - 50.f,
           bx1 = xs - 40.f, nr, need;
     int fit = 1;
     R(g, c, 0, TOP_H - 1.f, g->W, 1.f, C_LINE);
@@ -1529,68 +1579,81 @@ static void draw_place_head(txg_t *g, frui_canvas *c)
         wid_add2(g, TXG_W_COLDOT, k, (uint32_t)l->eng, 0, xx - 10.f, y + 14.f, 20.f, 20.f);
     }
 }
-/* the lanes' labels on a place (pts: the dots, on: drawn): right, left, above, below the dot ... at two distances: the
- * first place clear of the dots, the other labels and the edges (y0 .. y1), the selected lane's first. Lanes on one
- * spot (within 8 px) share a label: the selected (or hovered) one named, the others by number */
+/* the lanes' labels on a place (pts: the dots, on: drawn): right, left, above, below the dot and the four corners, at
+ * four distances (the further ones on a thin line from the dot): the first place clear of every dot (the selected's
+ * ring), the other labels (2 px) and the edges (y0 .. y1), the selected lane's first; its name, else its number only;
+ * none where not even that fits. Lanes on one spot (within 8 px) share a label: the selected (or hovered) one named,
+ * the others by number */
 static void place_labels(txg_t *g, frui_canvas *c, float (*pts)[2], const int *on, float y0, float y1)
 {
     float boxes[TXP_LANES * 2][4];
-    int nb = 0, k, order[TXP_LANES], no = 0, crowd = n_used(g) > MAP_CROWD, done[TXP_LANES] = {0};
-    char t[96];
+    int nb = 0, nd, k, order[TXP_LANES], no = 0, crowd = n_used(g) > MAP_CROWD, done[TXP_LANES] = {0};
+    char t[96], num[48];
     for (k = 0; k < g->nlane; k++) {
+        float e = k == g->sel ? 12.f : 10.f;
         if (!on[k]) continue;
-        boxes[nb][0] = pts[k][0] - 10.f; boxes[nb][1] = pts[k][1] - 10.f; boxes[nb][2] = pts[k][0] + 10.f; boxes[nb][3] = pts[k][1] + 10.f;
+        boxes[nb][0] = pts[k][0] - e; boxes[nb][1] = pts[k][1] - e; boxes[nb][2] = pts[k][0] + e; boxes[nb][3] = pts[k][1] + e;
         nb++;
     }
+    nd = nb;                             /* (the dots' boxes; the labels' after them, 2 px apart) */
     if (g->sel < g->nlane && on[g->sel]) order[no++] = g->sel;
     if (g->hover_kind == TXG_W_DOT && g->hover_lane >= 0 && g->hover_lane < g->nlane && on[g->hover_lane] && g->hover_lane != g->sel)
         order[no++] = g->hover_lane;
     for (k = 0; k < g->nlane; k++) if (on[k] && k != g->sel && !(g->hover_kind == TXG_W_DOT && k == g->hover_lane)) order[no++] = k;
     for (int o = 0; o < no; o++) {
-        float x, y, w, tries[16][2], *at = 0;
-        int named;
+        float x, y, at[2] = {0.f, 0.f}, w = 0.f;
+        int named, got = -1;
         char nm[32];
+        const char *txt = t;
         k = order[o];
         if (done[k]) continue;
         x = pts[k][0]; y = pts[k][1];
         named = !crowd || k == g->sel || (g->hover_kind == TXG_W_DOT && g->hover_lane == k);
         cap_name(nm, g->sn.ui.lane[k].snd, sizeof nm);
-        if (named) snprintf(t, sizeof t, "%d %s", k + 1, nm); else snprintf(t, sizeof t, "%d", k + 1);
+        snprintf(t, sizeof t, "%d %s", k + 1, nm);
+        snprintf(num, sizeof num, "%d", k + 1);
         for (int j = 0; j < g->nlane; j++) {   /* (the lanes on the same spot: by number) */
             float dx = pts[j][0] - x, dy = pts[j][1] - y;
-            size_t n = strlen(t);
+            size_t n = strlen(t), m = strlen(num);
             if (j == k || !on[j] || done[j] || dx * dx + dy * dy > 64.f) continue;
             done[j] = 1;
             snprintf(t + n, sizeof t - n, "  \xC2\xB7  %d", j + 1);
+            snprintf(num + m, sizeof num - m, " \xC2\xB7 %d", j + 1);
         }
         done[k] = 1;
-        w = TW(g, 11.f, 600.f, 0.f, 0, t);
-        for (int ring = 0; ring < 2; ring++) {
-            float d = 13.f + 10.f * (float)ring, u = 8.f + 8.f * (float)ring;
-            float *tr = tries[ring * 8];
-            tr[0] = x + d; tr[1] = y - 6.f; tr[2] = x - d - w; tr[3] = y - 6.f;
-            tr[4] = x - w * 0.5f; tr[5] = y - 16.f - u; tr[6] = x - w * 0.5f; tr[7] = y + 4.f + u;
-            tr[8] = x + d; tr[9] = y - 12.f - u; tr[10] = x - d - w; tr[11] = y + u;
-            tr[12] = x + d; tr[13] = y + u; tr[14] = x - d - w; tr[15] = y - 12.f - u;
+        for (int pass = named ? 0 : 1; pass < 2 && got < 0; pass++) {
+            txt = pass ? num : t;
+            w = TW(g, 11.f, 600.f, 0.f, 0, txt);
+            for (int ring = 0; ring < 4 && got < 0; ring++) {
+                float d = 13.f + 12.f * (float)ring, u = 8.f + 12.f * (float)ring, tr[8][2];
+                tr[0][0] = x + d; tr[0][1] = y - 6.f; tr[1][0] = x - d - w; tr[1][1] = y - 6.f;
+                tr[2][0] = x - w * 0.5f; tr[2][1] = y - 16.f - u; tr[3][0] = x - w * 0.5f; tr[3][1] = y + 4.f + u;
+                tr[4][0] = x + d; tr[4][1] = y - 12.f - u; tr[5][0] = x - d - w; tr[5][1] = y + u;
+                tr[6][0] = x + d; tr[6][1] = y + u; tr[7][0] = x - d - w; tr[7][1] = y - 12.f - u;
+                for (int i = 0; i < 8 && got < 0; i++) {
+                    float b[4] = { tr[i][0] - 2.f, tr[i][1] - 1.f, tr[i][0] + w + 2.f, tr[i][1] + 13.f };
+                    int hit = b[0] < 2.f || b[2] > g->PW - 2.f || b[1] < y0 || b[3] > y1;
+                    for (int j = 0; j < nb && !hit; j++) {
+                        float m = j >= nd ? 2.f : 0.f;
+                        hit = b[0] < boxes[j][2] + m && b[2] > boxes[j][0] - m && b[1] < boxes[j][3] + m && b[3] > boxes[j][1] - m;
+                    }
+                    if (!hit) { at[0] = tr[i][0]; at[1] = tr[i][1]; got = ring; }
+                }
+            }
         }
-        for (int i = 0; i < 16 && !at; i++) {
-            float b[4] = { tries[i][0] - 2.f, tries[i][1] - 1.f, tries[i][0] + w + 2.f, tries[i][1] + 13.f };
-            int hit = b[0] < 2.f || b[2] > g->PW - 2.f || b[1] < y0 || b[3] > y1;
-            for (int j = 0; j < nb && !hit; j++)
-                hit = b[0] < boxes[j][2] && b[2] > boxes[j][0] && b[1] < boxes[j][3] && b[3] > boxes[j][1];
-            if (!hit) at = tries[i];
-        }
-        if (!at) {                       /* no room: the selected lane's label anyway (inside the edges), the others none */
-            if (k != g->sel) continue;
-            at = tries[0];
-            if (at[0] + w > g->PW - 4.f) at = tries[1];
-            if (at[0] < 4.f) at[0] = 4.f;
-        }
+        if (got < 0) continue;           /* (no room even for its number: none, never over another) */
         if (nb < (int)(TXP_LANES * 2)) {
             boxes[nb][0] = at[0] - 2.f; boxes[nb][1] = at[1] - 1.f; boxes[nb][2] = at[0] + w + 2.f; boxes[nb][3] = at[1] + 13.f;
             nb++;
         }
-        TX(g, c, at[0], at[1] + 10.f, 11.f, 600.f, 0.f, 0, k == g->sel ? C_INK : faded(g, k) ? C_FAINT : C_DIM, t);
+        if (got >= 2) {                  /* (out on a line: from the dot's edge to the label's nearest point) */
+            float lx = x < at[0] ? at[0] - 2.f : x > at[0] + w + 2.f ? at[0] + w + 2.f : x,
+                  ly = y < at[1] - 1.f ? at[1] - 1.f : y > at[1] + 13.f ? at[1] + 13.f : y,
+                  dx = lx - x, dy = ly - y, dl = sqrtf(dx * dx + dy * dy), e = k == g->sel ? 11.f : 6.f;
+            if (dl > e + 2.f) LN(g, c, x + dx / dl * e, y + dy / dl * e, lx, ly, 1.f, k == g->sel ? frui_alpha(C_RED, 0.8f) : C_FAINT);
+        }
+        wid_add(g, TXG_W_PLABEL, k, at[0] - 2.f, at[1] - 1.f, w + 4.f, 14.f);
+        TX(g, c, at[0], at[1] + 10.f, 11.f, 600.f, 0.f, 0, k == g->sel ? C_INK : faded(g, k) ? C_FAINT : C_DIM, txt);
     }
 }
 /* the dots: lanes on one spot fanned a few pixels apart, so each one shows and can be taken */
@@ -1642,11 +1705,13 @@ static void draw_map_field(txg_t *g, frui_canvas *c)
         map_pos(g, g->pan[k], g->dist[k], &pts[k][0], &pts[k][1]);
     }
     fan(pts, on, g->nlane);
-    for (k = 0; k < g->nlane; k++) {
-        const txp_ui_lane_t *l = &g->sn.ui.lane[k];
+    for (int o = 0; o <= g->nlane; o++) {   /* (the selected one last: over the others) */
+        const txp_ui_lane_t *l;
         float a, mf;
-        uint32_t col = lane_col(g, k);
-        if (!on[k]) continue;
+        uint32_t col;
+        k = o == g->nlane ? g->sel : o;
+        if (k < 0 || k >= g->nlane || !on[k] || (o < g->nlane && k == g->sel)) continue;
+        l = &g->sn.ui.lane[k]; col = lane_col(g, k);
         a = glow(g, k); mf = faded(g, k) ? 0.25f : 1.f;
         if (l->modm & (TXP_MOD_PAN | TXP_MOD_DIST)) {   /* where the LFO has it now: a red trace off the dot */
             float lx, ly;
@@ -1683,8 +1748,10 @@ static void draw_space(txg_t *g, frui_canvas *c)
     for (int k = 0; k < g->nlane; k++)
         if (used(g, k)) { order[no++] = k; on[k] = 1; sp_pos(g, g->pan[k], g->dist[k], &pts[k][0], &pts[k][1], 0); }
     fan(pts, on, g->nlane);
-    for (int i = 1; i < no; i++)         /* far first */
-        for (int j = i; j > 0 && pts[order[j - 1]][1] > pts[order[j]][1]; j--) { int a = order[j - 1]; order[j - 1] = order[j]; order[j] = a; }
+    for (int i = 1; i < no; i++)         /* far first; the selected one last, over the others */
+        for (int j = i; j > 0 && (order[j - 1] == g->sel || (order[j] != g->sel && pts[order[j - 1]][1] > pts[order[j]][1])); j--) {
+            int a = order[j - 1]; order[j - 1] = order[j]; order[j] = a;
+        }
     for (int o = 0; o < no; o++) {
         int k = order[o];
         const txp_ui_lane_t *l = &g->sn.ui.lane[k];
@@ -2702,12 +2769,21 @@ static void pulse_strip(txg_t *g, frui_canvas *c, int k, float x, float y, float
         const char *m = !l->gwl ? "FLOWS FREE" : "NO PULSE";
         LBL(g, c, x + (w - LBLW(g, 9.f, m)) * 0.5f, cy - 5.f, 9.f, C_DIM, m);
         ZFIT(LBLW(g, 9.f, m) <= w);
-    } else {
+    } else {                             /* (DIVIDE below x1: its span is f times the song's beats, so the strip, the
+                                          * song's beats wide, shows the f-th of it the cursor is in, its pulses that
+                                          * far apart; at x1 and above the song's own: nothing changes) */
+        float f = l->rnum && l->rden && l->rnum < l->rden ? (float)l->rden / (float)l->rnum : 1.f;
+        float ph = l->gcur >= 0 ? (float)l->gcur / 256.f * f : 0.f, win = floorf(ph);
         for (int j = 0; j < l->gns && j < (int)TXP_GSLOT_N; j++) {
-            float sz = l->gw[j] >= 28u ? 6.f : l->gw[j] >= 8u ? 3.5f : 0.f, sx = x + w * (float)l->gpos[j] / 256.f;
-            if (sz > 0.f) RR(g, c, sx - sz * 0.5f, cy - sz * 0.5f, sz, sz, 1.f, col);
+            float sz = l->gw[j] >= 28u ? 6.f : l->gw[j] >= 8u ? 3.5f : 0.f, p = (float)l->gpos[j] / 256.f * f - win;
+            if (sz > 0.f && p >= 0.f && p < 1.f) RR(g, c, x + w * p - sz * 0.5f, cy - sz * 0.5f, sz, sz, 1.f, col);
         }
-        if (l->gcur >= 0) R(g, c, x + w * (float)l->gcur / 256.f - 0.5f, cy - 8.f, 1.f, 16.f, C_RED);
+        if (l->gcur >= 0) R(g, c, x + w * (ph - win) - 0.5f, cy - 8.f, 1.f, 16.f, C_RED);
+        if (f > 1.f) {                   /* (its ratio at the strip's right end, red: the pulse that much slower) */
+            char r[20];
+            (void)plays_text(g, k, r, sizeof r);
+            TX(g, c, x + w - TW(g, 9.f, 500.f, 0.f, FRUI_TNUM, r), cy - 6.f, 9.f, 500.f, 0.f, FRUI_TNUM, C_RED, r);
+        }
     }
     wid_add(g, TXG_W_GPULSE, tag, x, y, w, h);
 }
@@ -2724,7 +2800,8 @@ static int tp_own(const wid_t *w)        /* a control of the tempo key's panel *
     return w->kind == TXG_W_TSTEP || w->kind == TXG_W_TWELL || w->kind == TXG_W_TAP || w->kind == TXG_W_FOLLOW || w->kind == TXG_W_TRUN ||
            (w->kind == TXG_W_GROLE && w->id == 1u) ||
            ((w->kind == TXG_W_PARAM || w->kind == TXG_W_STEP) &&
-            (w->id == TXP_ID_GLOB(TXP_PG_GTYPE) || w->id == TXP_ID_GLOB(TXP_PG_GAMOUNT) || w->id == TXP_ID_GLOB(TXP_PG_GSHIFT)));
+            (w->id == TXP_ID_GLOB(TXP_PG_GTYPE) || w->id == TXP_ID_GLOB(TXP_PG_GAMOUNT) || w->id == TXP_ID_GLOB(TXP_PG_GSHIFT) ||
+             w->id == TXP_ID_GLOB(TXP_PG_RATE)));
 }
 static void tp_key(txg_t *g, frui_canvas *c, float x, float y, float w, float h, const char *t, int off, int kind, int lane)
 {
@@ -2742,8 +2819,9 @@ static void draw_tempo(txg_t *g, frui_canvas *c)
     static const char *const SRC[2] = { "OWN", "HOST" };
     const txp_snap_t *sn = &g->sn;
     int sync = TP_LEAD(sn), fit = tp_rows_fit(g, TOP_H - 4.f), nr = g->nlane < fit ? g->nlane : fit;
-    float kc = g->tk_x + TK_W * 0.5f, x = fminf(fmaxf(kc - 120.f, 16.f), g->W - 16.f - TP_W), y = TOP_H - 4.f;
-    float th = 20.f + 36.f + 44.f + 18.f + 24.f + (sn->follow != TXP_FOLLOW_OWN ? 24.f : 0.f), gh = TP_GH + TP_RH * (float)nr - 6.f;
+    float kc = g->tk_x + tk_w(g) * 0.5f, x = fminf(fmaxf(kc - 120.f, 16.f), g->W - 16.f - TP_W), y = TOP_H - 4.f;
+    float th = 20.f + 36.f + 18.f + 24.f + 16.f + 44.f + 18.f + 24.f + (sn->follow != TXP_FOLLOW_OWN ? 24.f : 0.f),
+          gh = TP_GH + TP_RH * (float)nr - 6.f;
     float h = fmaxf(th, gh) + 2.f * TP_P, tx = x + TP_P, tw = TP_TW, yy, gx = x + TP_P + TP_TW + 24.f, gw = TP_W - (gx - x) - TP_P;
     char t[48];
     uint32_t kc2 = sync ? C_FAINT : C_INK;
@@ -2775,6 +2853,38 @@ static void draw_tempo(txg_t *g, frui_canvas *c)
         if (!sync) wid_add(g, TXG_W_TWELL, -1, fx, yy, fw, 28.f);
     }
     yy += 36.f;
+    {   /* DIVIDE, right under the tempo (rate.c: the tempo divider and multiplier, every lane's time; a choice: its
+         * arrows, the wheel, a double-click x1); at its label's right, the tempo the lanes play at when not x1 */
+        uint32_t ri = TXP_ID_GLOB(TXP_PG_RATE);
+        int live, rm = pmod(g, ri, &live), T = g->msrc ? ctl_tgt(g, ri, 0) : 0, amt = T ? link_amt(g, g->msrc, ri) : 0;
+        const txp_ui_lane_t *l0 = &sn->ui.lane[0];
+        float vw;
+        LBL(g, c, tx, yy + 9.f, 10.5f, C_DIM, "DIVIDE");
+        if (sn->ui.mrate != RATE_X1 && l0->rnum && l0->rden) {   /* ("= 30.0 BPM": the tempo x its ratio) */
+            unsigned e = ((unsigned)(sync ? sn->tempo10 : sn->own10) * l0->rnum + l0->rden / 2u) / l0->rden;
+            float ew;
+            snprintf(t, sizeof t, "= %u.%u BPM", e / 10u, e % 10u);
+            ew = TW(g, 10.5f, 500.f, 0.f, FRUI_TNUM, t);
+            TX(g, c, tx + tw - ew, yy + 9.f, 10.5f, 500.f, 0.f, FRUI_TNUM, C_RED, t);
+            ZFIT(LBLW(g, 10.5f, "DIVIDE") + 8.f + ew <= tw);
+        }
+        yy += 18.f;
+        if (T) amt_text(t, sizeof t, amt);
+        else {                           /* (moved: the step it plays now, ~) */
+            if (rm && live >= 0) { ptext(ri, live, t, sizeof t); rate_signs(t, sizeof t); } else vtext(g, ri, t, sizeof t);
+            if (rm) { size_t n = strlen(t); if (n + 1 < sizeof t) { memmove(t + 1, t, n + 1); t[0] = '~'; } }
+        }
+        vw = TW(g, 12.f, 500.f, 0.f, FRUI_TNUM, t);
+        RR(g, c, tx, yy, tw, 24.f, 3.f, amt ? C_REDBG : C_SEG);
+        if (amt || sn->ui.mrate != RATE_X1) RRS(g, c, tx, yy, tw, 24.f, 3.f, C_RED);   /* (not x1: its red edge) */
+        chevron(g, c, tx + 8.f, yy + 12.f, -1, C_DIM); chevron(g, c, tx + tw - 8.f, yy + 12.f, 1, C_DIM);
+        TX(g, c, tx + (tw - vw) * 0.5f, yy + 12.f + CAP(g, 12.f) * 0.5f, 12.f, 500.f, 0.f, FRUI_TNUM, rm || amt ? C_RED : T ? C_DIM : C_INK, t);
+        ZFIT(vw <= tw - 32.f);
+        wid_add2(g, TXG_W_PARAM, (int)ri, ri, 0, tx, yy, tw, 24.f);
+        wid_add2(g, TXG_W_STEP, (int)ri, ri, -1, tx, yy, 20.f, 24.f);
+        wid_add2(g, TXG_W_STEP, (int)ri, ri, 1, tx + tw - 20.f, yy, 20.f, 24.f);
+    }
+    yy += 40.f;
     {   /* the transport (PLAY red while it runs; RUN / STOP, the FM-1's TRANSPORT words; faint while a source leads: its
          * transport moves it), TAP beside it */
         int run = sn->run;
@@ -4742,7 +4852,7 @@ static const wid_t *hit(const txg_t *g, float x, float y)   /* the last-drawn co
         if (w->kind == TXG_W_DOT || w->kind == TXG_W_PLACE || w->kind == TXG_W_MAPR || w->kind == TXG_W_CMETER || w->kind == TXG_W_TIP ||
             w->kind == TXG_W_FXD || w->kind == TXG_W_MBAR || w->kind == TXG_W_MSG || w->kind == TXG_W_NOMOVE || w->kind == TXG_W_MENU ||
             w->kind == TXG_W_MSM || w->kind == TXG_W_LVL || w->kind == TXG_W_LOGO || w->kind == TXG_W_TOURLIT ||
-            w->kind == TXG_W_GPULSE || w->kind == TXG_W_FPEAK) continue;
+            w->kind == TXG_W_GPULSE || w->kind == TXG_W_FPEAK || w->kind == TXG_W_PLABEL) continue;
         if (x >= w->r[0] && x < w->r[0] + w->r[2] && y >= w->r[1] && y < w->r[1] + w->r[3]) {
             if (w->kind == TXG_W_ROW || w->kind == TXG_W_ROWS) { if (!best || best->kind == TXG_W_ROWS) best = w; continue; }   /* (a row:
                                           * only when nothing in it is hit) */

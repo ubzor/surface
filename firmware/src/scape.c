@@ -9,7 +9,8 @@
  * (lanes.c's queue), so a change made while a lane's last engine switch still rings (ln_can_select: no) is simply
  * sent later; meanwhile the old engine plays on, then fades out under the new one (lanes.c). A scene's load (and a
  * switch) glides a lane's level, pan, trim, HOW MANY and HOW ACTIVE from what was sent to what is wanted (sc_glide,
- * SC_GLIDE_MS). A sound is a SOURCE preset + TYPE, or a classic engine: those have no population, so HOW MANY and
+ * SC_GLIDE_MS). A sound is a SOURCE preset + TYPE (+ up to TX_SND_OVR values of its hosted engine's own, LS_OVR,
+ * sent after them), or a classic engine: those have no population, so HOW MANY and
  * HOW ACTIVE together move a few of their own parameters (the QUICK maps, through the sound's own measured curve where
  * it has one), the one-shot ones (thunder, glass ...) are pressed again and again at random (exponential) gaps, and a
  * turned one (the rain stick) is held and turned over again at such gaps; a caller (the cicada up close) is pressed for
@@ -59,6 +60,7 @@ static struct {
     uint8_t lf[SC_N];                           /* the lane's family: the landscape's, or another (the sound browser) */
     const tx_engine_t *eng[SC_N];
     uint8_t preset[SC_N], type[SC_N];           /* (the source) */
+    uint8_t ovr[SC_N];                          /* (and its own values: 1 + its LS_OVR row, 0: none) */
     uint8_t cnt[SC_N], step[SC_N], run[SC_N], notes[SC_N], pan[SC_N];
     uint8_t mute[SC_N];                         /* muted: the lane plays on, its output gated (lanes.c ln_gate) */
     uint8_t mute_all;                           /* MUTE ALL (F#5, notes.c): every lane gated as its own mute gates it,
@@ -72,6 +74,7 @@ static struct {
     /* and as last sent */
     const tx_engine_t *a_eng[SC_N];
     int16_t a_preset[SC_N], a_type[SC_N], a_count[SC_N], a_act[SC_N], a_level[SC_N], a_pan[SC_N];
+    uint8_t a_ovr[SC_N];                        /* (0xFF: not sent) */
     int32_t a_trim[SC_N];                       /* (the sound's own level, Q12: landscapes.h) */
     int32_t kc[SC_N];                           /* the sound's key curve now (sc_kc: dB x 16), on its way to sc_kc_want */
     int16_t kc_snd[SC_N];                       /* (the sound it was for: another sound takes its own at once) */
@@ -209,7 +212,7 @@ static int sc_swaps(uint32_t k, const ls_sound_t *s, const tx_engine_t *e)
     if (e != sc.a_eng[k]) return 1;
     if (s->eng || sc.a_preset[k] < 0) return 0;
     p = sc_preset_index(s->src);
-    return (p >= 0 && p != sc.a_preset[k]) || s->type != sc.a_type[k];
+    return (p >= 0 && p != sc.a_preset[k]) || s->type != sc.a_type[k] || s->ovr != sc.a_ovr[k];
 }
 
 /* lane k silent: its own mute, or MUTE ALL */
@@ -234,7 +237,7 @@ static void sc_sync(uint32_t k)
         if (sc.a_gen[k]) { ln_gen_on(k, 0, 0); sc.a_gen[k] = 0; }
         if (ln_select(k, sc.eng[k], tx_seed()) < 0) return;   /* (a full queue: next pass) */
         sc.a_eng[k] = sc.eng[k]; sc.reswap[k] = 0; sc.nsel[k]++; sc.sel_t[k] = fm1_ms;
-        sc.a_preset[k] = sc.a_type[k] = sc.a_count[k] = sc.a_act[k] = -1;
+        sc.a_preset[k] = sc.a_type[k] = sc.a_count[k] = sc.a_act[k] = -1; sc.a_ovr[k] = 0xFF;
         sc_glide(k);                            /* (the fresh engine's own settings at once; the lane's level, trim,
                                                  * pan: its output's, the ring under it hears them too, so they glide) */
         for (i = 0; i < 3u; i++) {              /* the classic engine's QUICK parameters */
@@ -246,6 +249,11 @@ static void sc_sync(uint32_t k)
     src = sc_is_src(k);
     if (src && sc.preset[k] != sc.a_preset[k]) { ln_param(k, (uint32_t)sc.id_preset, sc.preset[k]); sc.a_preset[k] = sc.preset[k]; }
     if (src && sc.id_type >= 0 && sc.type[k] != sc.a_type[k]) { ln_param(k, (uint32_t)sc.id_type, sc.type[k]); sc.a_type[k] = sc.type[k]; }
+    if (src && sc.ovr[k] != sc.a_ovr[k]) {      /* the sound's own values for its hosted engine, after its TYPE */
+        for (i = 0; sc.ovr[k] && i < TX_SND_OVR; i++)
+            if (LS_OVR[sc.ovr[k] - 1u][2u * i] != 0xFFu) ln_param(k, TX_PID_SND + LS_OVR[sc.ovr[k] - 1u][2u * i], LS_OVR[sc.ovr[k] - 1u][2u * i + 1u]);
+        sc.a_ovr[k] = sc.ovr[k];
+    }
     if (src && sc.id_count >= 0 && (w = sc_gl(k, SC_GL_COUNT, LS_COUNT_V[sc.cnt[k]])) != sc.a_count[k]) {
         ln_param(k, (uint32_t)sc.id_count, (uint32_t)w); sc.a_count[k] = (int16_t)w;
     }
@@ -313,18 +321,22 @@ static void sc_quick_tick(uint32_t k, int jump)
 }
 /* a one-shot engine's next press: an exponential gap around the mean at the place (C4's gap .. C6's; the press rate
  * ra + (rb - ra) x^2.5 between them: each step sounds the same more, tx_core_lin.h) */
-static uint32_t sc_quick_gap(uint32_t k)
+static uint32_t rt_gap(uint32_t ms, uint32_t r, uint32_t rb);   /* (rate.c: DIVIDE's spacing) */
+static uint32_t sc_quick_gap_r(uint32_t k, int rated)
 {
     const ls_quick_t *q = sc.q[k];
     uint32_t x = sc_quick_pos(k), mean, nl, b, ra, rb, r;
-    b = (LS_EVERY_MS(q) * (tx_exp2(q->every_oct_q16 + (16 << 16)) >> 4)) >> 12;   /* C6's gap, ms */
+    b = (LS_EVERY_MS(q) * (tx_exp2_f(q->every_oct_q16 + (16 << 16)) >> 4)) >> 12;   /* C6's gap, ms */
     ra = 10000000u / (q->every_s ? LS_EVERY_MS(q) : 1u); rb = 10000000u / (b ? b : 1u);   /* presses per 10^4 s */
     r = ra + (uint32_t)(((int32_t)(rb - ra) * (int32_t)(tx_lin_pow(x) >> 4)) >> 12);
     mean = 10000000u / (r ? r : 1u);                         /* ms */
-    nl = (tx_neglog2_q12(tx_rand(&sc.rng)) * 2839u) >> 12;           /* -ln u, Q12 */
+    nl = (tx_neglog2_f(tx_rand(&sc.rng)) * 2839u) >> 12;           /* -ln u, Q12 */
     mean = ((mean >> 4) * nl) >> 8;
-    return mean < SC_PRESS_MS ? SC_PRESS_MS : mean > 600000u ? 600000u : mean;
+    mean = mean < SC_PRESS_MS ? SC_PRESS_MS : mean > 600000u ? 600000u : mean;
+    if (rated) mean = rt_gap(mean, r, rb);                 /* (DIVIDE: rate.c; the first press keeps real time) */
+    return mean < SC_PRESS_MS ? SC_PRESS_MS : mean;
 }
+static uint32_t sc_quick_gap(uint32_t k) { return sc_quick_gap_r(k, 1); }
 
 /* ---- the player's lane actions */
 static void sc_start(uint32_t k, int on)        /* laneStart: the lane plays on its own, or stops (tails ring) */
@@ -333,11 +345,11 @@ static void sc_start(uint32_t k, int on)        /* laneStart: the lane plays on 
     sc.q_next[k] = 0;
     if (on && !sc_is_src(k)) sc_quick_tick(k, 1);   /* (a classic engine: its settings first, no glide) */
     if (on && sc_oneshot(k)) {                  /* (its first strike after a gap: within ~2.5 s, so the rarest step */
-        uint32_t g = sc_quick_gap(k);           /* is never silent) */
+        uint32_t g = sc_quick_gap_r(k, 0);      /* is never silent) */
         if (g > SC_PRESS_MS + 2500u) g = SC_PRESS_MS + tx_rand(&sc.rng) % 2500u;
         sc.q_next[k] = fm1_ms + g + 1u;
     }
-    if (on && sc_turned(k)) sc.q_next[k] = fm1_ms + sc_quick_gap(k) + 1u;   /* (held now, turned over later) */
+    if (on && sc_turned(k)) sc.q_next[k] = fm1_ms + sc_quick_gap_r(k, 0) + 1u;   /* (held now, turned over later) */
     sc_sync(k);
 }
 static void sc_step(uint32_t k, uint32_t w);
@@ -378,7 +390,7 @@ static void sc_load(uint32_t k, uint32_t f, uint32_t i)   /* soundLoad: family f
     if (!s->eng) {
         int p = sc_preset_index(s->src);
         if (p >= 0) sc.preset[k] = (uint8_t)p;
-        sc.type[k] = s->type;
+        sc.type[k] = s->type; sc.ovr[k] = s->ovr;
     }
     sc.reswap[k] = (uint8_t)(sw && e == sc.a_eng[k]);   /* (the source playing another sound: a fresh one, swapped) */
     sc.q[k] = sc_is_src(k) ? 0 : sc_quick(sc.eng[k]);
@@ -487,6 +499,7 @@ static void sc_init(void)
     for (k = 0; k < SC_N; k++) {
         sc.snd[k] = -1; sc.notes[k] = 1; sc.pan[k] = 64;
         sc.a_preset[k] = sc.a_type[k] = sc.a_count[k] = sc.a_act[k] = sc.a_level[k] = sc.a_pan[k] = -1;
+        sc.a_ovr[k] = 0xFF;
         sc.a_trim[k] = -1; sc.kc_snd[k] = -2;
     }
     sc.mute_all = 0;                            /* (the power-on: all heard) */

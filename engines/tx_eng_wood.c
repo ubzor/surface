@@ -163,7 +163,7 @@ static void set_param(wood_t *s, unsigned id, unsigned v)
                    s->k->twigs > 1u ? 100u : 0u);   /* (twigs: WEIGHT, 1 .. 4 twigs a step;
                                                      * the default 80: 3) */
     switch (id) {
-    case P_LOAD: s->tau_s = v >= 127u ? 0u : (uint32_t)(((uint64_t)tx_knob_exp(v, 77u, 314000) * TX_FS) >> 8); break;   /* 0.3 .. 8 s */
+    case P_LOAD: s->tau_s = v >= 127u ? 0u : (uint32_t)(((uint64_t)tx_knob_exp_f(v, 77u, 314000) * TX_FS) >> 8); break;   /* 0.3 .. 8 s */
     case P_SIZE: s->size_l2 = -217706 + (int32_t)(v * 1714u); break;   /* log2(0.1 m) + v log2(10) / 127 */
     default: break;
     }
@@ -197,7 +197,8 @@ static void wood_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void wood_param(void *st, uint8_t id, uint8_t val)
 {
     wood_t *s = (wood_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i, k;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NP_ ? NP_ : val);

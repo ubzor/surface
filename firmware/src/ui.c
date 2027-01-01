@@ -21,8 +21,8 @@
  *              page's DELAY MIX, REVERB MIX) a bar: to 64 in the accent, past it in its complement, a line at 64, the
  *              text DRY / 50/50 / WET (the levels, D100 W50 .. D50 W100, in the state and the web); LFO 1/3 .. 3/3,
  *              ENV 1/2 2/2 (FOLLOW: one page), MATRIX, GROOVE 1/2 2/2 (every groove control together: TYPE AMOUNT
- *              SHIFT, then each lane's ROLE on its knob, its PART or own CYCLE), TEMPO (BPM FINE, the transport, what
- *              leads it), SCALE (MODE SCALE ROOT TRANSP, as Frodhes': the keys' notes), MIDI (the clock), MIDI IN (each
+ *              SHIFT, then each lane's ROLE on its knob, its PART or own CYCLE), TEMPO (TEMPO DIVIDE, the transport,
+ *              what leads it), SCALE (MODE SCALE ROOT TRANSP, as Frodhes': the keys' notes), MIDI (the clock), MIDI IN (each
  *              lane's channel), OUTPUT (SPEAKERS / HEADPHONES: the mix's pan, how it is heard; the binaural AMOUNT,
  *              HEAD SIZE), DISPLAY (COLOR). Each
  *              page titled by what it does, no fractions: pips at the right for its button's pages
@@ -141,9 +141,11 @@ static const uint16_t FX_IDS[27][4] = {
     {LFO_ANY(TX_LP_PHASE), LFO_ANY(TX_LP_WIDTH), LFO_ANY(TX_LP_JITTER), LFO_ANY(TX_LP_FADE)},
     {LFO_ANY(TX_LP_RESTART), LFO_ANY(TX_LP_LEVEL), LFO_ANY(ML_NOW), LFO_ANY(ML_ROUTES)},
     {MAT_ANY(MQ_SRC), MAT_ANY(MQ_TGT), MAT_ANY(MQ_DEPTH), MAT_ANY(MQ_SPREAD)},
-    {PID(P_GLOBAL, PG_BPM), PID(P_GLOBAL, PG_FINE), PID(P_GLOBAL, PG_RUN), PID(P_GLOBAL, PG_STATUS)},   /* TEMPO: BPM,
-                                                 * the fine tempo, the transport, what leads it (its CLOCK: the MIDI
-                                                 * CLOCK page) */
+    {PID(P_GLOBAL, PG_FINE), PID(P_GLOBAL, PG_RATE), PID(P_GLOBAL, PG_RUN), PID(P_GLOBAL, PG_STATUS)},   /* TEMPO: the
+                                                 * one TEMPO (in tenths: a slow turn 0.1, a fast one whole BPM,
+                                                 * ui_tempo_turn), DIVIDE (rate.c's master: /256 .. x16, the tempo
+                                                 * the lanes play at beside it), the transport, what leads it (its
+                                                 * CLOCK: the MIDI CLOCK page) */
     {MFL(TX_MF_LOW), MFL(TX_MF_HIGH), PID(P_GLOBAL, PG_GRAIN0 + TX_GD_MIX), PID(P_GLOBAL, PG_REVERB0 + TX_RV_MIX)},   /*
                                                  * PERFORM: the front page to play the effects live, in the chain's
                                                  * order: the FILTER's two edges, the delay's and the reverb's MIX */
@@ -210,6 +212,7 @@ static unsigned ui_fx_order(uint8_t *pg, uint8_t *fr)   /* -> the steps' stages 
  * (FILTER: HP RESONANCE, LP RESONANCE; the engine's own short HP RESO, LP RESO elsewhere) */
 static const char *ui_lab(uint32_t id)
 {
+    if (id == PID(P_GLOBAL, PG_FINE)) return "TEMPO";   /* (the one tempo knob, in tenths: MIDI's FINE) */
     if (ui_g == G_MFILT && id == MFL(TX_MF_HRESO)) return "HP RESONANCE";
     if (ui_g == G_MFILT && id == MFL(TX_MF_RESO)) return "LP RESONANCE";
     if (ui_g == G_FX) { static const char *const L[4] = {"HIGH PASS", "LOW PASS", "DELAY MIX", "REVERB MIX"}; uint32_t k; for (k = 0; k < 4u; k++) if (FX_IDS[13][k] == id) return L[k]; }
@@ -542,9 +545,10 @@ static void batt_icon(int32_t x, int32_t y, uint16_t ink, uint16_t hi, uint16_t 
     }
     for (i = 0; i < lv; i++) cv_rect(x + 2 + 4 * (int32_t)i, y + 2, 3, 5, lv == 1u ? UI_ACC : hi);
 }
-static void ui_bpm_text(char *b)                /* "120.0" */
+static void ui_bpm_text(char *b)                /* "120.0"; DIVIDE beside it when not x1: "120.0 /4" (b: 16) */
 {
     p_fmt_dec(b, (int32_t)tempo_bpm10());
+    if (rt_mnow() != TX_RATE_X1) { char t[12]; rt_text(tx_rate_step(rt_mnow()), t); p_cat(b, " ", 15); p_cat(b, t, 15); }
 }
 
 /* what plays: the preset's family and its name ("COAST", "F034 HARBOUR NIGHT"; a load under way: the one coming),
@@ -562,7 +566,7 @@ static int ui_preset_of(char *fam, char *nm)
  * the edge alone) */
 static int32_t ui_status_at(int draw)
 {
-    char m[12];
+    char m[16];
     int32_t x = 230 - 17 - 6;
     if (draw) batt_icon(230 - 17, 6, FC_LAB, FC_VAL, FC_BG);
     ui_bpm_text(m);
@@ -836,6 +840,7 @@ static void cd_edge(int32_t ex, const int16_t *bx, uint32_t nb, uint16_t col)
     }
 }
 static int32_t ui_card_live = -1;               /* the card being drawn is modulated: its value now (-1: not) */
+static const char *ui_card_note;                /* the card being drawn: a note after its K tag ("= 30.0 BPM"; 0: none) */
 static int32_t ui_card_mark = -1;               /* the card being drawn marks a place on its bar, x px (-1: none): the
                                                  * M/S's 0 dB, 100 % */
 /* a MIX card's text (LK_MIX): DRY at 0, 50/50 at 64 (dry and wet both whole), WET at the top; between them none (the bar
@@ -849,6 +854,7 @@ static void draw_card(uint32_t k, const char *lab, const char *v0, const char *u
     const char *v = look == LK_MIX ? ui_mix_text(val, hi) : v0;   /* (a MIX: its own short text) */
     char kk[3] = {'K', (char)('1' + k), 0}, l[32];
     int32_t live = ui_card_live;
+    const char *note = ui_card_note;
     int hot = ui_hot_card == k && ui_hot_t && ui_now() - ui_hot_t < HOT_MS;
     const int32_t ltop = CD_BASE - AF_S.asc, vtop = CD_BASE - AF_L.asc;
     int32_t lwf = aa_text_w(&AF_S, lab) + (live >= 0 ? aa_text_w(&AF_S, "~") : 0);   /* (the label whole: kept whole
@@ -858,7 +864,7 @@ static void draw_card(uint32_t k, const char *lab, const char *v0, const char *u
     int filled;
     if (look <= LK_MIX && hi > 0) fw = (int32_t)RW_W * clampi(val, 0, hi) / hi;
     filled = (look == LK_FILL || look == LK_MIX) && fw > CD_PAD;
-    ui_card_live = -1;
+    ui_card_live = -1; ui_card_note = 0;
     if (live >= 0) { l[0] = '~'; p_strcpy(l + 1, lab, 30); }   /* (modulated: "~" and a marker at its value now) */
     else p_strcpy(l, lab, 31);
     if (l[0] >= '1' && l[0] <= '9' && l[1] == ' ' && aa_text_w(&AF_S, l) > CD_VR - vw - CD_GAP - CD_PAD)
@@ -914,6 +920,8 @@ static void draw_card(uint32_t k, const char *lab, const char *v0, const char *u
         aa_text_ov(CD_PAD, CD_KTAG_TOP, &AF_S, kk, mt.tag);
         aa_text_ov(CD_PAD, ltop, &AF_S, l, hot ? UI_ACC : FC_LAB);
     }
+    if (note && CD_PAD + kw + 8 + aa_text_w(&AF_S, note) <= CD_VR - vw - CD_GAP)   /* (beside the K tag, clear of the value) */
+        aa_text_ov(CD_PAD + kw + 8, CD_KTAG_TOP, &AF_S, note, filled ? FC_VAL : UI_ACC);
     if (big) aa_text_ovr(CD_VR, vtop, &AF_L, v, FC_VAL);
     else aa_text_ovr(CD_VR, ltop, &AF_S, v, FC_VAL);
     if (unit) aa_text_ov(CD_VR + CD_UGAP, ltop, &AF_S, unit, filled && fw > CD_VR ? RGB(206, 206, 210) : mt.unit);
@@ -1194,6 +1202,24 @@ static void ui_ms_card(uint32_t id, char *v, int32_t *val, int32_t *hi)
     *val = ui_ms_taper(*val); *hi = 1000;
     ui_card_mark = (int32_t)RW_W * 3 / 4;
 }
+/* DIVIDE's card: the step big ("/4"; the large face has no "="), and beside its K tag the tempo the lanes play at with
+ * it, "120.0 /4 = 30.0 BPM" (narrower: "= 30.0 BPM"); x1 alone (the tempo is K1's). The step playing now (a route's,
+ * else the user's: as the header) */
+static void ui_divide_card(char *v)
+{
+    static char n[28];
+    char t[12], e[12], b[12];
+    uint32_t m = rt_mnow();
+    tx_ratio_t r = tx_rate_step(m);
+    int32_t room = CD_VR - aa_text_w(aa_covers(&AF_L, v) ? &AF_L : &AF_S, v) - CD_GAP - CD_PAD - aa_text_w(&AF_S, "K2") - 8;
+    rt_text(r, t);
+    if (m == TX_RATE_X1) return;
+    p_fmt_dec(b, (int32_t)tempo_bpm10());
+    p_fmt_dec(e, (int32_t)((tempo_bpm10() * r.num + r.den / 2u) / r.den));   /* (2400 x 16: 32 bits) */
+    p_strcpy(n, b, 27); p_cat(n, " ", 27); p_cat(n, t, 27); p_cat(n, " = ", 27); p_cat(n, e, 27); p_cat(n, " BPM", 27);
+    if (aa_text_w(&AF_S, n) > room) { p_strcpy(n, "= ", 27); p_cat(n, e, 27); p_cat(n, " BPM", 27); }
+    ui_card_note = n;
+}
 static void draw_row(uint32_t k)
 {
     char v[24];
@@ -1215,6 +1241,7 @@ static void draw_row(uint32_t k)
                                                  * mod.c gives it in 32 steps, 16 = 0 %) */
         if (ui_live(id, &lv)) ui_card_live = lv;
         if (P_SCOPE(id) == P_GLOBAL && PG_IS_MS(P_IDX(id)) && P_IDX(id) != PG_MS0 + TX_MS_MONO) ui_ms_card(id, v, &val, &hi);
+        if (id == PID(P_GLOBAL, PG_RATE)) ui_divide_card(v);   /* (DIVIDE: the tempo the lanes play at with it) */
         draw_card(k, ui_lab(id), v, u, val, hi, look);
     }
 }
@@ -1355,8 +1382,11 @@ static void draw_footer(void)
             else { p_strcpy(v, "SLOT ", 23); p_fmt_int(v + 5, ui_slot + 1); ft_alg(7, "WHICH SLOT", v); }
         }
         else if (ui_g == G_OUTPUT) ft_two(7, "K1-K3: CHOOSE", "KEPT", FC_LAB);
-        else ft_c(7, ui_g == G_TEMPO ? "PLAY: TAP, HOLD: START / STOP" : ui_g == G_MIDI ? "CLOCK OUT: IN MASTER" :
-                 "THE SCREEN'S COLOUR, KEPT", FC_LAB);
+        else if (ui_g == G_TEMPO) {             /* TEMPO: how K1 moves, PLAY's tap; a clock leading: whose it is */
+            if (tm.clock == CLK_FOLLOW || clk_follows()) ft_c(7, "THE CLOCK SETS THE TEMPO", FC_LAB);
+            else ft_two(7, "K1 SLOW: 0.1  FAST: 1", "PLAY: TAP", FC_LAB);
+        }
+        else ft_c(7, ui_g == G_MIDI ? "CLOCK OUT: IN MASTER" : "THE SCREEN'S COLOUR, KEPT", FC_LAB);
         if (ui_g == G_LANES) {                  /* (SELECT walks them) */
             p_strcpy(t, "SELECT: NEXT > ", 31); p_cat(t, ui_title_of(ui_sub < 3u ? G_LANES : G_FX, ui_sub < 3u ? ui_sub + 1u : 0u), 31);
             ft_c(22, t, FC_DIM);
@@ -1440,7 +1470,7 @@ static uint32_t ms_level_px(int32_t pk)         /* a Q23 peak's bar: 8 octaves (
     int32_t q;
     if (pk <= 0) return 0;
     u = pk >= (1 << 24) ? 0xFFFFFFFFu : (uint32_t)pk << 8;     /* (full scale 2^23: u 2^31, -log2 1.0) */
-    nl = tx_neglog2_q12(u);
+    nl = tx_neglog2_f(u);
     q = (9 << 12) - (int32_t)nl;                                 /* octaves over -48 dBFS, Q12 */
     if (q <= 0) return 0;
     return (uint32_t)clampi(q * MSM_BW / (8 << 12), 0, MSM_BW);
@@ -1502,11 +1532,12 @@ static uint32_t ui_sig_of(uint32_t e)
     }
     if (e == E_HEADER) {
         h = sig_mix(h, tempo_bpm10()); h = sig_mix(h, batt_shown()); h = sig_mix(h, sc.fam); h = sig_mix(h, nt.mode); h = sig_mix(h, (uint32_t)nt.oct); h = sig_mix(h, ub.on);
+        h = sig_mix(h, rt_mnow());
         h = sig_mix(h, scn_busy() ? scn_ap_idx : scn_cur); h = sig_mix(h, scn_edited);
     }
     else if (e == E_TITLE) {
         h = sig_mix(h, ui_nsub(ui_g)); h = sig_mix(h, ui_fx_yours()); h = sig_mix(h, sc.mute_all);
-        if (ui_g == G_LAND) { h = sig_mix(h, tempo_bpm10()); h = sig_mix(h, batt_shown()); h = sig_mix(h, nt.mode); h = sig_mix(h, (uint32_t)nt.oct); }
+        if (ui_g == G_LAND) { h = sig_mix(h, tempo_bpm10()); h = sig_mix(h, batt_shown()); h = sig_mix(h, nt.mode); h = sig_mix(h, (uint32_t)nt.oct); h = sig_mix(h, rt_mnow()); }
     }
     else if (e == E_FOOTER) {
         ln.mix.ms.meter = (uint8_t)((ln.mix.ms.meter & ~1u) | (ui_g == G_MS));   /* (the M/S's meters: kept while its
@@ -1516,6 +1547,7 @@ static uint32_t ui_sig_of(uint32_t e)
         h = sig_mix(h, scn_save_mode ? scn_save_slot + 1u : 0u);
         h = sig_mix(h, ui_back_g); h = sig_mix(h, ui_back_sub); h = sig_mix(h, ui_lfo); h = sig_mix(h, ui_slot);
         if (G_ALG(ui_g) != NOID) h = sig_mix(h, (uint32_t)p_get(G_ALG(ui_g)));
+        if (ui_g == G_TEMPO) h = sig_mix(h, (uint32_t)(tm.clock == CLK_FOLLOW || clk_follows()));
         if (ui_g == G_COMP) h = sig_mix(h, meter_poll());
         if (ui_g == G_MS) h = sig_mix(h, ms_poll());
         if (scn_save_mode) { uint32_t i; h = sig_mix(h, scn_nm_pos); for (i = 0; i < 11u; i++) h = sig_mix(h, (uint8_t)scn_nm[i]); }
@@ -1542,6 +1574,7 @@ static uint32_t ui_sig_of(uint32_t e)
             if (id != NOID) { int32_t lv; if (mod_live(id, &lv)) h = sig_mix(h, (uint32_t)(lv * 32 / (p_hi(id) ? p_hi(id) : 1)) + 1000u); }
             if (ui_g == G_MATRIX || ui_g == G_LFO) { h = sig_mix(h, sc.sel); h = sig_mix(h, (uint32_t)sc.snd[sc.sel]); }
             if (ui_g == G_TEMPO || ui_g >= G_MIDI) { h = sig_mix(h, tempo_bpm10()); h = sig_mix(h, (uint32_t)clk_follows()); h = sig_mix(h, clk_src); }
+            if (ui_g == G_TEMPO) h = sig_mix(h, rt_mnow());   /* (DIVIDE: a route's step, the tempo it gives) */
         }
     }
     return h;
@@ -1994,6 +2027,19 @@ static int32_t ui_accel(uint32_t k, int32_t hi, int32_t d)
     if (!ui_accel_on || gap > 150u || hi < 32) return d;
     return d * (dt < 10u ? 8 : dt < 20u ? 4 : dt < 40u ? 2 : 1);
 }
+/* TEMPO (K1 of TEMPO): one knob, in tenths. A slow turn moves 0.1 BPM a detent; a fast one (a detent under 40 ms after
+ * the last, after the turn's first ones) whole BPM, from the whole BPM next to it (a fast spin lands on 120.0, not
+ * 120.3). Always on, the host's exact detents too: a turn's first detents are single steps however many arrive. A
+ * clock leading: tempo.c keeps its tempo (the knob does nothing, the value shows the clock's) */
+static int32_t ui_tempo_turn(uint32_t k, int32_t d)   /* -> the new value (tenths over 40.0) */
+{
+    uint32_t a = (uint32_t)(d < 0 ? -d : d), gap = fm1_ms - ui_acc_t[k], dt = gap / a;
+    int32_t b = p_get(PID(P_GLOBAL, PG_FINE)) + 400;   /* (BPM in tenths) */
+    ui_acc_t[k] = fm1_ms;
+    if (gap > 150u || dt >= 40u) return b - 400 + d;
+    b = d > 0 ? b / 10 * 10 : (b + 9) / 10 * 10;   /* (from the whole BPM behind the turn) */
+    return b + 10 * d - 400;
+}
 static void ui_knob(uint32_t k, int32_t d)
 {
     if (ui_lfo_down) { ui_learn(k, d); return; }
@@ -2005,6 +2051,7 @@ static void ui_knob(uint32_t k, int32_t d)
     if (UI_GLANES) { if (sc.snd[k] >= 0) ui_role_set(k, (uint32_t)clampi((int32_t)ui_role(k) + d, 0, ROLE_N - 1)); return; }
     if (ui_g != G_LAND) {
         uint32_t id = ui_row_id(k);
+        if (id == PID(P_GLOBAL, PG_FINE)) { int32_t v = ui_tempo_turn(k, d); ui_turn(id, v - p_get(id)); return; }
         if (id != NOID) ui_turn(id, ui_accel(k, p_kind(id) == PK_AMOUNT ? p_hi(id) : 0, d));
         return;
     }

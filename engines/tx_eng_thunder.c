@@ -62,7 +62,7 @@ static void set_param(thunder_t *s, unsigned id, unsigned v)
     switch (id) {
     case P_DIST: s->dist_l2 = 501039 + (int32_t)(v * 3428u); break;       /* log2(200 m) + v log2(100) / 127 */
     case P_ENERGY: s->el_l2 = (int32_t)(v * 3428u); break;                /* log2(E_l / 1e4): 0 .. 6.64 */
-    case P_TORT: s->tort_q8 = tx_knob_exp(v, 64u, 4 << 16); break;        /* 64 .. 1024 (x 0.25 .. 4) */
+    case P_TORT: s->tort_q8 = tx_knob_exp_f(v, 64u, 4 << 16); break;        /* 64 .. 1024 (x 0.25 .. 4) */
     case P_HEIGHT: s->height_l2 = 587592 + (int32_t)(v * 1714u); break;    /* log2(500 m) + v log2(10) / 127 */
     default: break;
     }
@@ -102,7 +102,8 @@ static void cut(thunder_t *s, unsigned i)
 static void thunder_param(void *st, uint8_t id, uint8_t val)
 {
     thunder_t *s = (thunder_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NF ? NF : val);

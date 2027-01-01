@@ -94,7 +94,6 @@ typedef struct {
     tx_vary_t vy;
 } sand_t;
 
-static int32_t log2_q16(uint32_t x) { return (32 << 16) - (int32_t)(tx_neglog2_q12(x) << 4); }
 
 static void set_param(sand_t *s, unsigned id, unsigned v)
 {
@@ -145,7 +144,8 @@ static void clear(pour_t *v)
 static void sand_param(void *st, uint8_t id, uint8_t val)
 {
     sand_t *s = (sand_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);
@@ -177,14 +177,14 @@ static void surface(sand_t *s, pour_t *v)
     int32_t k_l2 = s->size_l2 - ((int32_t)v->note - 60) * 5461;   /* bigger = lower */
     unsigned i;
     for (i = 0; i < NM; i++) {
-        uint32_t hz = i < sf->nm ? (uint32_t)(((uint64_t)sf->hz[i] * tx_exp2((16 << 16) - k_l2)) >> 16) : 0;
-        v->f[i] = hz ? tx_svf_coef(hz) : 0;
+        uint32_t hz = i < sf->nm ? (uint32_t)(((uint64_t)sf->hz[i] * tx_exp2_f((16 << 16) - k_l2)) >> 16) : 0;
+        v->f[i] = hz ? tx_svf_coef_f(hz) : 0;
         v->gin[i] = hz ? (int32_t)tx_svf_gin_noise(hz, sf->q * 16u) : 0;
         v->g[i] = hz ? 1024 : 0;
     }
     /* tube: L = 0.316 m x 2^k (0.1 .. 1 m over SIZE), delay 2L / c samples */
     {
-        uint32_t L_mm = tx_exp2(k_l2 * 5 / 3 + 544200);      /* 316 mm x 2^(1.66 k): 0.1 .. 1 m over SIZE */
+        uint32_t L_mm = tx_exp2_f(k_l2 * 5 / 3 + 544200);      /* 316 mm x 2^(1.66 k): 0.1 .. 1 m over SIZE */
         uint32_t d = L_mm * 66u;                             /* 2 L / c x fs x 256 = L_mm x 65.8 (Q8 samples) */
         v->dly_q8 = d < (8u << 8) ? (8u << 8) : d > ((DMAX - 2u) << 8) ? ((DMAX - 2u) << 8) : d;
     }
@@ -259,8 +259,9 @@ TX_AUDIO_CODE static void sand_render(void *st, int32_t *mix, unsigned n)
         {
             uint32_t D0 = tx_exp2(s->d0_l2), d = tx_exp2(s->d_l2), kd = d * 29u / 10u;
             if (D0 <= kd + 5u) { lx = 0; lam_l2 = -(30 << 16); }
-            else { lx = log2_q16(D0 - kd); lam_l2 = 716964 + (5 * lx) / 2 - 3 * s->d_l2; }
+            else { lx = tx_log2_q16(D0 - kd); lam_l2 = 716964 + (5 * lx) / 2 - 3 * s->d_l2; }
             lam_l2 += ((int32_t)v->vel - 100) * 1638;        /* velocity: x 2 per 40 (how much is poured) */
+            lam_l2 -= tx_slow_l2(s->cloud.slow);             /* (DIVIDE below x1: the grains that much rarer, slow motion) */
             /* p = lambda / fs per sample, Q16: log2 p = lam_l2 - log2 44100 (15.43) */
             p16 = lam_l2 - 1011143 > (10 << 16) ? 0x7FFFFFFF : (int32_t)tx_exp2(lam_l2 - 1011143 + (16 << 16));
             /* amplitude per grain ~ d^1.5 v (power ~ lambda d^3 v^2 = W v^2), against d 200 um and v 1.4 m/s (h 0.1 m):
@@ -295,7 +296,7 @@ TX_AUDIO_CODE static void sand_render(void *st, int32_t *mix, unsigned n)
         {   /* a real pour is lumpy (references: rms std 3-17 dB, slow 0.5-1 Hz swings and fast flutter): the rate wanders
              * log-normally, +-0.6 oct slow and +-0.4 oct fast (ours, set against the references) */
             tx_rng_t *r = &s->cloud.rng;
-            v->lump += (tx_rand_s15(r) - v->lump) >> 5;
+            if (tx_cloud_tick(&s->cloud)) v->lump += (tx_rand_s15(r) - v->lump) >> 5;   /* (DIVIDE below x1: slower swings) */
             v->flick += (tx_rand_s15(r) - v->flick) >> 2;
             mod = (int32_t)tx_exp2(v->lump * 32 - 21800 + v->flick * 4 + (12 << 16));   /* Q12 (slow
                                                               * swings +-1.2 oct, the mean power kept: a sandfall's
@@ -345,7 +346,7 @@ TX_AUDIO_CODE static void sand_render(void *st, int32_t *mix, unsigned n)
                 }
             }
         } else {
-            int32_t sd = (int32_t)(((int64_t)amp * (int32_t)tx_exp2((int32_t)((log2_q16((uint32_t)p16) - (16 << 16)) / 2) + (16 << 16))) >> 16);
+            int32_t sd = (int32_t)(((int64_t)amp * (int32_t)tx_exp2((int32_t)((tx_log2_q16((uint32_t)p16) - (16 << 16)) / 2) + (16 << 16))) >> 16);
             if (sd > 16383) sd = 16383;                      /* the force at most +-1 full scale */
             sd = (int32_t)(((int64_t)sd * mod) >> 12);
             if (sd > 24000) sd = 24000;

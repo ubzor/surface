@@ -96,7 +96,7 @@ static void set_param(stream_t *s, unsigned id, unsigned v)
     if (v > PARAMS[id].max) v = PARAMS[id].max;
     s->p[id] = (uint8_t)v;
     switch (id) {
-    case P_FLOW: s->rate_q8 = tx_knob_exp(v, 30u << 8, 653057); break;     /* 30 .. 30 000 /s (9.97 oct) */
+    case P_FLOW: s->rate_q8 = tx_knob_exp_f(v, 30u << 8, 653057); break;     /* 30 .. 30 000 /s (9.97 oct) */
     case P_SIZE: s->size_l2 = -48300 + (int32_t)(v * 1934u); s->a_mean = s->size_l2; break;        /* log2(0.6 mm) + v log2(13.3) / 127 */
     case P_SPREAD:                                            /* alpha = gamma + 1, gamma 0.5 .. 2.3, over 4 oct */
         tx_cloud_sizes(&s->cloud, 6144u + v * 58u, 4u << 12);   /* over 4 octaves */
@@ -152,7 +152,8 @@ static void stream_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void stream_param(void *st, uint8_t id, uint8_t val)
 {
     stream_t *s = (stream_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         uint32_t cut, i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NH ? NH : val);
@@ -236,8 +237,10 @@ TX_AUDIO_CODE static void stream_render(void *st, int32_t *mix, unsigned n)
     lvq = tx_cloud_level(&s->cloud);                         /* held keys and the released ones dying away, Q15 */
     {   /* eddies: the rate wanders (two low-passed random processes) */
         int32_t m;
-        s->e1 += (tx_rand_s15(r) - s->e1) >> 6;              /* ~0.4 Hz */
-        s->e2 += (tx_rand_s15(r) - s->e2) >> 3;              /* ~3.5 Hz */
+        if (tx_cloud_tick(&s->cloud)) {                      /* (DIVIDE below x1: the flow surges that much slower) */
+            s->e1 += (tx_rand_s15(r) - s->e1) >> 6;          /* ~0.4 Hz */
+            s->e2 += (tx_rand_s15(r) - s->e2) >> 3;          /* ~3.5 Hz */
+        }
         /* the rate's log2 (Q16), sd ~0.16 octave at EDDY 30, 0.7 at 64, 2.8 at 127 (clamped at 3): the flow surges and slackens
          * (it was a linear +-6 % at the default, +-25 % at most: inaudible, the parameter study) */
         m = (int32_t)(((int64_t)(s->e1 * 4 + s->e2 * 2) * s->eddy_d) >> 10);   /* (the two sd's ~ equal) */

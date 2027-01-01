@@ -6,53 +6,71 @@
 #include <stdint.h>
 
 #define LS_N 14u                     /* landscapes */
-#define LS_SND_MAX 12u               /* sounds in a landscape at most (16: presets.c keeps one in 4 bits) */
+#define LS_SND_MAX 16u               /* sounds in a landscape at most (16: presets.c keeps one in 4 bits) */
 #define LS_NCNT 7u                  /* HOW MANY: off, then 1, 2, 4, 10, 19, 32 (the source's COUNT: LS_COUNT_V; shown: LS_COUNT_N) */
 #define LS_NACT 9u                  /* HOW ACTIVE: rare .. busy */
-typedef struct { const char *name, *src; uint8_t type, eng; uint16_t trim; } ls_sound_t;   /* eng 1: src is a classic
- * engine's name; trim: the sound's own level, Q12 (4096 = 0 dB: LEVEL_DB) */
+typedef struct { const char *name, *src; uint8_t type : 7, eng : 1; uint8_t ovr; uint16_t trim; } ls_sound_t;   /* eng 1: src
+ * is a classic engine's name; ovr: 1 + its own values' row in LS_OVR (0: none); trim: the sound's own level, Q12
+ * (4096 = 0 dB: LEVEL_DB) */
 typedef struct { const char *name; uint8_t n; ls_sound_t s[LS_SND_MAX]; } ls_family_t;
 #ifdef TX_APP
 /* the device's link (tools/fm1_bench.py --app) and the host sim (the device's app: Makefile CFLAGS_FW):
  * the HOST ONLY sounds (FAMILIES' third element -1: the player plays them, the device does not - their
  * engine is out of the device build's registry, engines/tx_engines.c) are absent */
 static const ls_family_t LS[LS_N] = {
-    {"Signals", 3, {{"FM static", "fmstatic", 0, 1, 4096}, {"geiger counter", "geiger", 0, 1, 4096}, {"sonar ping", "sonar", 0, 1, 4096}}},
-    {"Electric", 2, {{"fluorescent lamp", "fluor", 0, 1, 4096}, {"relay click", "relay", 0, 1, 4096}}},
-    {"Machinery", 2, {{"heavy ventilation", "vent", 0, 1, 4096}, {"metal squeal", "squeal", 0, 1, 4096}}},
-    {"Steam", 2, {{"boiling water", "boil", 0, 1, 4096}, {"steam vent", "steam", 0, 1, 4096}}},
-    {"Water", 10, {{"rain on water", "rain on water", 0, 0, 16306}, {"lake lapping", "water", 120, 0, 5786}, {"water drops", "water", 0, 0, 8173}, {"cave drips", "water", 16, 0, 1830}, {"eaves dripping", "water", 32, 0, 2584}, {"brook", "water", 48, 0, 3651}, {"bubbling spring", "water", 64, 0, 5157}, {"waterfall", "water", 80, 0, 3254}, {"waves on sand", "water", 96, 0, 4096}, {"waves on shingle", "water", 112, 0, 4596}}},
-    {"Stones & sand", 10, {{"stones", "stone cloud", 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 1029}, {"gravel", "gravel", 0, 0, 2303}, {"marbles", "gravel", 96, 0, 10289}, {"sand", "sand", 0, 0, 3651}, {"singing dune", "sand", 96, 0, 5157}, {"minerals", "minerals", 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 2900}}},
-    {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 817}, {"ice in a glass", "ice", 24, 0, 258}, {"frost tinkling", "ice", 40, 0, 516}, {"snow underfoot", "ice", 56, 0, 579}, {"lake ice", "ice", 72, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 2053}, {"glass pane", "glass", 0, 0, 1453}, {"bottles", "glass", 64, 0, 2303}, {"shards settling", "glass", 110, 0, 4596}}},
-    {"Fire", 10, {{"campfire", "fire", 0, 0, 325}, {"bonfire", "fire", 12, 0, 649}, {"fireplace", "fire", 20, 0, 516}, {"embers", "fire", 28, 0, 1154}, {"kindling", "fire", 36, 0, 410}, {"pine fire", "fire", 44, 0, 516}, {"leaves, paper", "fire", 52, 0, 516}, {"torch", "fire", 60, 0, 917}, {"flame", "fire", 96, 0, 1154}, {"sparks", "sparks", 0, 1, 5786}}},
-    {"Wood", 9, {{"spruce", "wood", 9, 0, 5786}, {"pine", "wood", 27, 0, 5157}, {"maple", "wood", 46, 0, 5786}, {"oak", "wood", 64, 0, 5786}, {"green branch", "wood", 82, 0, 4596}, {"tree trunk", "wood", 100, 0, 2584}, {"twigs underfoot", "wood", 118, 0, 1295}, {"rain stick", "rainstick", 0, 1, 2303}, {"crumpled paper", "crumple", 0, 1, 3254}}},
-    {"Wind", 11, {{"wind", "wind", 0, 0, 2584}, {"breeze in grass", "wind", 9, 0, 1830}, {"wind in pines", "wind", 16, 0, 2584}, {"leafy trees", "wind", 22, 0, 2303}, {"open moor", "wind", 28, 0, 2303}, {"sea wind", "wind", 35, 0, 2053}, {"ridge gale", "wind", 41, 0, 1631}, {"gusty autumn", "wind", 48, 0, 3254}, {"winter storm", "wind", 54, 0, 2053}, {"desert wind", "wind", 61, 0, 6492}, {"wind chimes", "chimes", 0, 1, 2303}}},
-    {"Storm", 12, {{"rain on water", "rain on water", 0, 0, 16306}, {"rain on a roof", "rain on water", 50, 0, 5786}, {"storm", "storm", 0, 1, 4096}, {"thunder", "thunder", 0, 1, 7284}, {"ridge gale", "wind", 41, 0, 1631}, {"winter storm", "wind", 54, 0, 2053}, {"hail on a roof", "rain on water", 103, 0, 8173}, {"hail on a car", "rain on water", 110, 0, 10289}, {"hail in leaves", "rain on water", 117, 0, 8173}, {"sleet on a window", "rain on water", 124, 0, 14533}, {"thunder sheet", "plate", 0, 1, 1154}, {"spring echo", "spring", 0, 1, 1631}}},
-    {"Insects", 11, {{"field cricket", "crickets", 10, 0, 9170}, {"tree cricket", "crickets", 53, 0, 4096}, {"mole cricket", "crickets", 74, 0, 3254}, {"cicada", "cicadas", 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 3254}, {"katydid", "katydids", 16, 0, 18296}, {"grasshopper", "katydids", 80, 0, 32536}, {"honeybee", "bees", 10, 0, 2584}, {"bumblebee", "bees", 53, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 1631}}},
-    {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 9170}, {"robin", "robin", 0, 0, 7284}, {"wren", "wren", 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 10289}, {"skylark", "skylark", 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 7284}}},
-    {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
+    {"Signals", 3, {{"FM static", "fmstatic", 0, 1, 0, 4096}, {"geiger counter", "geiger", 0, 1, 0, 4096}, {"sonar ping", "sonar", 0, 1, 0, 4096}}},
+    {"Electric", 2, {{"fluorescent lamp", "fluor", 0, 1, 0, 4096}, {"relay click", "relay", 0, 1, 0, 4096}}},
+    {"Machinery", 2, {{"heavy ventilation", "vent", 0, 1, 0, 4096}, {"metal squeal", "squeal", 0, 1, 0, 4096}}},
+    {"Steam", 2, {{"boiling water", "boil", 0, 1, 0, 4096}, {"steam vent", "steam", 0, 1, 0, 4096}}},
+    {"Water", 16, {{"rain on water", "rain on water", 0, 0, 0, 16306}, {"lake lapping", "water", 120, 0, 0, 5786}, {"water drops", "water", 0, 0, 0, 8173}, {"cave drips", "water", 16, 0, 0, 1830}, {"eaves dripping", "water", 32, 0, 0, 2584}, {"brook", "water", 48, 0, 0, 3651}, {"bubbling spring", "water", 64, 0, 0, 5157}, {"waterfall", "water", 80, 0, 0, 3254}, {"waves on sand", "water", 96, 0, 0, 4096}, {"waves on shingle", "water", 112, 0, 0, 4596}, {"water lapping a hull", "water", 127, 0, 0, 2584}, {"trickle over stones", "water", 49, 0, 1, 6492}, {"dripping tap", "water", 17, 0, 2, 9170}, {"plops in a pond", "water", 18, 0, 3, 1295}, {"gurgling drain", "water", 65, 0, 4, 2053}, {"pouring water", "water", 81, 0, 5, 5786}}},
+    {"Stones & sand", 16, {{"stones", "stone cloud", 0, 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 0, 1029}, {"gravel", "gravel", 0, 0, 0, 2303}, {"marbles", "gravel", 83, 0, 6, 9170}, {"sand", "sand", 0, 0, 0, 3651}, {"singing dune", "sand", 96, 0, 0, 5157}, {"minerals", "minerals", 0, 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 0, 2900}, {"flint knapping", "minerals", 46, 0, 7, 5157}, {"rock gong", "stone cloud", 67, 0, 8, 1154}, {"pebbles knocked", "minerals", 3, 0, 9, 1453}, {"grinding stones", "minerals", 76, 0, 10, 4096}, {"distant scree", "stone cloud", 33, 0, 11, 36506}, {"cobbles underfoot", "gravel", 1, 0, 12, 579}}},
+    {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 0, 817}, {"ice in a glass", "ice", 24, 0, 0, 258}, {"frost tinkling", "ice", 40, 0, 0, 516}, {"snow underfoot", "ice", 56, 0, 0, 579}, {"lake ice", "ice", 72, 0, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 0, 2053}, {"glass pane", "glass", 0, 0, 0, 1453}, {"bottles", "glass", 64, 0, 0, 2303}, {"shards settling", "glass", 110, 0, 0, 4596}}},
+    {"Fire", 10, {{"campfire", "fire", 0, 0, 0, 325}, {"bonfire", "fire", 12, 0, 0, 649}, {"fireplace", "fire", 20, 0, 0, 516}, {"embers", "fire", 28, 0, 0, 1154}, {"kindling", "fire", 36, 0, 0, 410}, {"pine fire", "fire", 44, 0, 0, 516}, {"leaves, paper", "fire", 52, 0, 0, 516}, {"torch", "fire", 60, 0, 0, 917}, {"flame", "fire", 96, 0, 0, 1154}, {"sparks", "sparks", 0, 1, 0, 5786}}},
+    {"Wood", 9, {{"spruce", "wood", 9, 0, 0, 5786}, {"pine", "wood", 27, 0, 0, 5157}, {"maple", "wood", 46, 0, 0, 5786}, {"oak", "wood", 64, 0, 0, 5786}, {"green branch", "wood", 82, 0, 0, 4596}, {"tree trunk", "wood", 100, 0, 0, 2584}, {"twigs underfoot", "wood", 118, 0, 0, 1295}, {"rain stick", "rainstick", 0, 1, 0, 2303}, {"crumpled paper", "crumple", 0, 1, 0, 3254}}},
+    {"Wind", 11, {{"wind", "wind", 0, 0, 0, 2584}, {"breeze in grass", "wind", 9, 0, 0, 1830}, {"wind in pines", "wind", 16, 0, 0, 2584}, {"leafy trees", "wind", 22, 0, 0, 2303}, {"open moor", "wind", 28, 0, 0, 2303}, {"sea wind", "wind", 35, 0, 0, 2053}, {"ridge gale", "wind", 41, 0, 0, 1631}, {"gusty autumn", "wind", 48, 0, 0, 3254}, {"winter storm", "wind", 54, 0, 0, 2053}, {"desert wind", "wind", 61, 0, 0, 6492}, {"wind chimes", "chimes", 0, 1, 0, 2303}}},
+    {"Storm", 13, {{"rain on water", "rain on water", 0, 0, 0, 16306}, {"rain on a roof", "rain on water", 50, 0, 0, 5786}, {"storm", "storm", 0, 1, 0, 4096}, {"thunder", "thunder", 0, 1, 0, 7284}, {"ridge gale", "wind", 41, 0, 0, 1631}, {"winter storm", "wind", 54, 0, 0, 2053}, {"hail on a roof", "rain on water", 103, 0, 0, 8173}, {"hail on a car", "rain on water", 110, 0, 0, 10289}, {"hail in leaves", "rain on water", 117, 0, 0, 8173}, {"sleet on a window", "rain on water", 124, 0, 0, 14533}, {"thunder sheet", "plate", 0, 1, 0, 1154}, {"spring echo", "spring", 0, 1, 0, 1631}, {"rain on a tin roof", "rain on water", 99, 0, 0, 5157}}},
+    {"Insects", 16, {{"field cricket", "crickets", 10, 0, 0, 9170}, {"tree cricket", "crickets", 53, 0, 0, 4096}, {"mole cricket", "crickets", 74, 0, 0, 3254}, {"cicada", "cicadas", 0, 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 0, 3254}, {"katydid", "katydids", 16, 0, 0, 18296}, {"grasshopper", "katydids", 80, 0, 0, 32536}, {"honeybee", "bees", 10, 0, 0, 2584}, {"bumblebee", "bees", 53, 0, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 0, 1631}, {"field grasshopper", "katydids", 112, 0, 0, 32536}, {"ground cricket", "crickets", 96, 0, 0, 2584}, {"low cicada", "cicadas", 106, 0, 0, 3254}, {"Mediterranean cricket", "crickets", 32, 0, 0, 4096}, {"low cricket", "crickets", 117, 0, 0, 3651}}},
+    {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 0, 9170}, {"robin", "robin", 0, 0, 0, 7284}, {"wren", "wren", 0, 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 0, 10289}, {"skylark", "skylark", 0, 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 0, 7284}}},
+    {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 0, 12953}, {"crow", "crow", 0, 0, 0, 5786}, {"gull", "gull", 0, 0, 0, 16306}, {"curlew", "curlew", 0, 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 0, 20529}, {"bittern", "bittern", 0, 0, 0, 14533}}},
 };
 #else
 /* the host tools' and the web emulator's build: every sound, HOST ONLY included (their registry holds the
  * engine, so the device's UI paths play it) */
 static const ls_family_t LS[LS_N] = {
-    {"Signals", 3, {{"FM static", "fmstatic", 0, 1, 4096}, {"geiger counter", "geiger", 0, 1, 4096}, {"sonar ping", "sonar", 0, 1, 4096}}},
-    {"Electric", 2, {{"fluorescent lamp", "fluor", 0, 1, 4096}, {"relay click", "relay", 0, 1, 4096}}},
-    {"Machinery", 2, {{"heavy ventilation", "vent", 0, 1, 4096}, {"metal squeal", "squeal", 0, 1, 4096}}},
-    {"Steam", 2, {{"boiling water", "boil", 0, 1, 4096}, {"steam vent", "steam", 0, 1, 4096}}},
-    {"Water", 10, {{"rain on water", "rain on water", 0, 0, 16306}, {"lake lapping", "water", 120, 0, 5786}, {"water drops", "water", 0, 0, 8173}, {"cave drips", "water", 16, 0, 1830}, {"eaves dripping", "water", 32, 0, 2584}, {"brook", "water", 48, 0, 3651}, {"bubbling spring", "water", 64, 0, 5157}, {"waterfall", "water", 80, 0, 3254}, {"waves on sand", "water", 96, 0, 4096}, {"waves on shingle", "water", 112, 0, 4596}}},
-    {"Stones & sand", 10, {{"stones", "stone cloud", 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 1029}, {"gravel", "gravel", 0, 0, 2303}, {"marbles", "gravel", 96, 0, 10289}, {"sand", "sand", 0, 0, 3651}, {"singing dune", "sand", 96, 0, 5157}, {"minerals", "minerals", 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 2900}}},
-    {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 817}, {"ice in a glass", "ice", 24, 0, 258}, {"frost tinkling", "ice", 40, 0, 516}, {"snow underfoot", "ice", 56, 0, 579}, {"lake ice", "ice", 72, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 2053}, {"glass pane", "glass", 0, 0, 1453}, {"bottles", "glass", 64, 0, 2303}, {"shards settling", "glass", 110, 0, 4596}}},
-    {"Fire", 10, {{"campfire", "fire", 0, 0, 325}, {"bonfire", "fire", 12, 0, 649}, {"fireplace", "fire", 20, 0, 516}, {"embers", "fire", 28, 0, 1154}, {"kindling", "fire", 36, 0, 410}, {"pine fire", "fire", 44, 0, 516}, {"leaves, paper", "fire", 52, 0, 516}, {"torch", "fire", 60, 0, 917}, {"flame", "fire", 96, 0, 1154}, {"sparks", "sparks", 0, 1, 5786}}},
-    {"Wood", 9, {{"spruce", "wood", 9, 0, 5786}, {"pine", "wood", 27, 0, 5157}, {"maple", "wood", 46, 0, 5786}, {"oak", "wood", 64, 0, 5786}, {"green branch", "wood", 82, 0, 4596}, {"tree trunk", "wood", 100, 0, 2584}, {"twigs underfoot", "wood", 118, 0, 1295}, {"rain stick", "rainstick", 0, 1, 2303}, {"crumpled paper", "crumple", 0, 1, 3254}}},
-    {"Wind", 11, {{"wind", "wind", 0, 0, 2584}, {"breeze in grass", "wind", 9, 0, 1830}, {"wind in pines", "wind", 16, 0, 2584}, {"leafy trees", "wind", 22, 0, 2303}, {"open moor", "wind", 28, 0, 2303}, {"sea wind", "wind", 35, 0, 2053}, {"ridge gale", "wind", 41, 0, 1631}, {"gusty autumn", "wind", 48, 0, 3254}, {"winter storm", "wind", 54, 0, 2053}, {"desert wind", "wind", 61, 0, 6492}, {"wind chimes", "chimes", 0, 1, 2303}}},
-    {"Storm", 12, {{"rain on water", "rain on water", 0, 0, 16306}, {"rain on a roof", "rain on water", 50, 0, 5786}, {"storm", "storm", 0, 1, 4096}, {"thunder", "thunder", 0, 1, 7284}, {"ridge gale", "wind", 41, 0, 1631}, {"winter storm", "wind", 54, 0, 2053}, {"hail on a roof", "rain on water", 103, 0, 8173}, {"hail on a car", "rain on water", 110, 0, 10289}, {"hail in leaves", "rain on water", 117, 0, 8173}, {"sleet on a window", "rain on water", 124, 0, 14533}, {"thunder sheet", "plate", 0, 1, 1154}, {"spring echo", "spring", 0, 1, 1631}}},
-    {"Insects", 11, {{"field cricket", "crickets", 10, 0, 9170}, {"tree cricket", "crickets", 53, 0, 4096}, {"mole cricket", "crickets", 74, 0, 3254}, {"cicada", "cicadas", 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 3254}, {"katydid", "katydids", 16, 0, 18296}, {"grasshopper", "katydids", 80, 0, 32536}, {"honeybee", "bees", 10, 0, 2584}, {"bumblebee", "bees", 53, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 1631}}},
-    {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 9170}, {"robin", "robin", 0, 0, 7284}, {"wren", "wren", 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 10289}, {"skylark", "skylark", 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 7284}}},
-    {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 12953}, {"crow", "crow", 0, 0, 5786}, {"gull", "gull", 0, 0, 16306}, {"curlew", "curlew", 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 20529}, {"bittern", "bittern", 0, 0, 14533}}},
+    {"Signals", 3, {{"FM static", "fmstatic", 0, 1, 0, 4096}, {"geiger counter", "geiger", 0, 1, 0, 4096}, {"sonar ping", "sonar", 0, 1, 0, 4096}}},
+    {"Electric", 2, {{"fluorescent lamp", "fluor", 0, 1, 0, 4096}, {"relay click", "relay", 0, 1, 0, 4096}}},
+    {"Machinery", 2, {{"heavy ventilation", "vent", 0, 1, 0, 4096}, {"metal squeal", "squeal", 0, 1, 0, 4096}}},
+    {"Steam", 2, {{"boiling water", "boil", 0, 1, 0, 4096}, {"steam vent", "steam", 0, 1, 0, 4096}}},
+    {"Water", 16, {{"rain on water", "rain on water", 0, 0, 0, 16306}, {"lake lapping", "water", 120, 0, 0, 5786}, {"water drops", "water", 0, 0, 0, 8173}, {"cave drips", "water", 16, 0, 0, 1830}, {"eaves dripping", "water", 32, 0, 0, 2584}, {"brook", "water", 48, 0, 0, 3651}, {"bubbling spring", "water", 64, 0, 0, 5157}, {"waterfall", "water", 80, 0, 0, 3254}, {"waves on sand", "water", 96, 0, 0, 4096}, {"waves on shingle", "water", 112, 0, 0, 4596}, {"water lapping a hull", "water", 127, 0, 0, 2584}, {"trickle over stones", "water", 49, 0, 1, 6492}, {"dripping tap", "water", 17, 0, 2, 9170}, {"plops in a pond", "water", 18, 0, 3, 1295}, {"gurgling drain", "water", 65, 0, 4, 2053}, {"pouring water", "water", 81, 0, 5, 5786}}},
+    {"Stones & sand", 16, {{"stones", "stone cloud", 0, 0, 0, 2900}, {"rockfall", "stone cloud", 32, 0, 0, 4596}, {"ringing rocks", "stone cloud", 100, 0, 0, 1029}, {"gravel", "gravel", 0, 0, 0, 2303}, {"marbles", "gravel", 83, 0, 6, 9170}, {"sand", "sand", 0, 0, 0, 3651}, {"singing dune", "sand", 96, 0, 0, 5157}, {"minerals", "minerals", 0, 0, 0, 1029}, {"stone friction", "minerals", 96, 0, 0, 4096}, {"stone clinks", "stonecloud", 0, 1, 0, 2900}, {"flint knapping", "minerals", 46, 0, 7, 5157}, {"rock gong", "stone cloud", 67, 0, 8, 1154}, {"pebbles knocked", "minerals", 3, 0, 9, 1453}, {"grinding stones", "minerals", 76, 0, 10, 4096}, {"distant scree", "stone cloud", 33, 0, 11, 36506}, {"cobbles underfoot", "gravel", 1, 0, 12, 579}}},
+    {"Ice & glass", 10, {{"icicles", "ice", 8, 0, 0, 817}, {"ice in a glass", "ice", 24, 0, 0, 258}, {"frost tinkling", "ice", 40, 0, 0, 516}, {"snow underfoot", "ice", 56, 0, 0, 579}, {"lake ice", "ice", 72, 0, 0, 1295}, {"frozen lake booming", "ice", 104, 0, 0, 1631}, {"thin ice underfoot", "ice", 120, 0, 0, 2053}, {"glass pane", "glass", 0, 0, 0, 1453}, {"bottles", "glass", 64, 0, 0, 2303}, {"shards settling", "glass", 110, 0, 0, 4596}}},
+    {"Fire", 10, {{"campfire", "fire", 0, 0, 0, 325}, {"bonfire", "fire", 12, 0, 0, 649}, {"fireplace", "fire", 20, 0, 0, 516}, {"embers", "fire", 28, 0, 0, 1154}, {"kindling", "fire", 36, 0, 0, 410}, {"pine fire", "fire", 44, 0, 0, 516}, {"leaves, paper", "fire", 52, 0, 0, 516}, {"torch", "fire", 60, 0, 0, 917}, {"flame", "fire", 96, 0, 0, 1154}, {"sparks", "sparks", 0, 1, 0, 5786}}},
+    {"Wood", 9, {{"spruce", "wood", 9, 0, 0, 5786}, {"pine", "wood", 27, 0, 0, 5157}, {"maple", "wood", 46, 0, 0, 5786}, {"oak", "wood", 64, 0, 0, 5786}, {"green branch", "wood", 82, 0, 0, 4596}, {"tree trunk", "wood", 100, 0, 0, 2584}, {"twigs underfoot", "wood", 118, 0, 0, 1295}, {"rain stick", "rainstick", 0, 1, 0, 2303}, {"crumpled paper", "crumple", 0, 1, 0, 3254}}},
+    {"Wind", 11, {{"wind", "wind", 0, 0, 0, 2584}, {"breeze in grass", "wind", 9, 0, 0, 1830}, {"wind in pines", "wind", 16, 0, 0, 2584}, {"leafy trees", "wind", 22, 0, 0, 2303}, {"open moor", "wind", 28, 0, 0, 2303}, {"sea wind", "wind", 35, 0, 0, 2053}, {"ridge gale", "wind", 41, 0, 0, 1631}, {"gusty autumn", "wind", 48, 0, 0, 3254}, {"winter storm", "wind", 54, 0, 0, 2053}, {"desert wind", "wind", 61, 0, 0, 6492}, {"wind chimes", "chimes", 0, 1, 0, 2303}}},
+    {"Storm", 13, {{"rain on water", "rain on water", 0, 0, 0, 16306}, {"rain on a roof", "rain on water", 50, 0, 0, 5786}, {"storm", "storm", 0, 1, 0, 4096}, {"thunder", "thunder", 0, 1, 0, 7284}, {"ridge gale", "wind", 41, 0, 0, 1631}, {"winter storm", "wind", 54, 0, 0, 2053}, {"hail on a roof", "rain on water", 103, 0, 0, 8173}, {"hail on a car", "rain on water", 110, 0, 0, 10289}, {"hail in leaves", "rain on water", 117, 0, 0, 8173}, {"sleet on a window", "rain on water", 124, 0, 0, 14533}, {"thunder sheet", "plate", 0, 1, 0, 1154}, {"spring echo", "spring", 0, 1, 0, 1631}, {"rain on a tin roof", "rain on water", 99, 0, 0, 5157}}},
+    {"Insects", 16, {{"field cricket", "crickets", 10, 0, 0, 9170}, {"tree cricket", "crickets", 53, 0, 0, 4096}, {"mole cricket", "crickets", 74, 0, 0, 3254}, {"cicada", "cicadas", 0, 0, 0, 2900}, {"small cicada", "cicadas", 20, 0, 0, 2303}, {"cicada chorus", "cicadas", 64, 0, 0, 3254}, {"katydid", "katydids", 16, 0, 0, 18296}, {"grasshopper", "katydids", 80, 0, 0, 32536}, {"honeybee", "bees", 10, 0, 0, 2584}, {"bumblebee", "bees", 53, 0, 0, 2584}, {"cicada up close", "cicadas", 0, 1, 0, 1631}, {"field grasshopper", "katydids", 112, 0, 0, 32536}, {"ground cricket", "crickets", 96, 0, 0, 2584}, {"low cicada", "cicadas", 106, 0, 0, 3254}, {"Mediterranean cricket", "crickets", 32, 0, 0, 4096}, {"low cricket", "crickets", 117, 0, 0, 3651}}},
+    {"Songbirds", 10, {{"songbird", "songbird", 0, 0, 0, 11544}, {"blackbird", "blackbird", 0, 0, 0, 11544}, {"song thrush", "song thrush", 0, 0, 0, 11544}, {"nightingale", "nightingale", 0, 0, 0, 9170}, {"robin", "robin", 0, 0, 0, 7284}, {"wren", "wren", 0, 0, 0, 11544}, {"hermit thrush", "hermit thrush", 0, 0, 0, 10289}, {"skylark", "skylark", 0, 0, 0, 9170}, {"wood thrush", "wood thrush", 0, 0, 0, 9170}, {"reed warbler", "reed warbler", 0, 0, 0, 7284}}},
+    {"Wild birds", 10, {{"chirper", "chirper", 0, 0, 0, 12953}, {"crow", "crow", 0, 0, 0, 5786}, {"gull", "gull", 0, 0, 0, 16306}, {"curlew", "curlew", 0, 0, 0, 23034}, {"oystercatcher", "oystercatcher", 0, 0, 0, 12953}, {"cuckoo", "cuckoo", 0, 0, 0, 12953}, {"woodpecker", "woodpecker", 0, 0, 0, 16306}, {"wood pigeon", "wood pigeon", 0, 0, 0, 16306}, {"nightjar", "nightjar", 0, 0, 0, 20529}, {"bittern", "bittern", 0, 0, 0, 14533}}},
 };
 #endif
 
+/* the sounds' own values for their hosted engines (FAMILIES' {"NAME": value}; scape.c sends them after the TYPE,
+ * TX_PID_SND): its parameter id and value, TX_SND_OVR pairs a row (id 0xFF: none) */
+#define LS_NOVR 12u
+static const uint8_t LS_OVR[LS_NOVR][6] = {
+    {0, 20, 1, 60, 3, 105},
+    {6, 0, 5, 35, 0, 60},
+    {6, 0, 0, 120, 5, 110},
+    {1, 105, 4, 120, 2, 10},
+    {0, 20, 4, 110, 1, 80},
+    {6, 115, 5, 5, 255, 0},
+    {1, 0, 3, 115, 5, 127},
+    {5, 25, 2, 15, 4, 80},
+    {1, 64, 2, 40, 3, 90},
+    {4, 120, 3, 25, 2, 100},
+    {4, 85, 2, 120, 0, 30},
+    {0, 115, 2, 8, 5, 0},
+};
 /* each sound's key curve (KEY_DB, tools/snd_level.py; scape.c sc_kc_want): a gain in half dB at HOW MANY 1, 3, 6 x
  * HOW ACTIVE rare, middle, busy (bilinear between them) */
 static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {
@@ -60,14 +78,14 @@ static const int8_t LS_KC[LS_N][LS_SND_MAX][9] = {
     {{0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
-    {{4, 2, -25, 4, -2, -32, 4, -19, -41}, {1, -3, -17, 1, -6, -15, -7, -5, -20}, {0, 0, -40, -3, -7, -38, -7, -23, -40}, {0, -2, -8, 0, -2, -11, -1, -4, -16}, {1, 1, -8, 1, 0, -11, 1, -3, -14}, {12, 2, -13, 5, -3, -14, 4, -10, -15}, {1, 1, -15, 1, -7, -26, -6, -15, -38}, {17, 2, -16, 12, -7, -16, 9, -15, -16}, {1, 0, -12, 1, -4, -17, -6, -12, -26}, {1, 1, -11, 1, -11, -19, -11, -18, -27}},
-    {{0, -2, -25, 0, -7, -16, 0, -13, -26}, {0, 1, -6, -4, 1, -19, 1, -37, -50}, {0, 0, -4, 0, 0, -3, 0, -1, -5}, {1, 0, -28, 1, 0, -29, -2, -3, -32}, {2, 1, -10, 2, -3, -40, -1, -5, -30}, {-1, -1, -21, -4, -11, -25, -22, -22, -25}, {1, -1, -12, 1, -5, -12, -3, -9, -18}, {0, 0, -2, 0, 0, -2, 0, 0, -2}, {3, 0, -22, 3, -4, -28, 3, -13, -32}, {1, 1, -1, 1, 0, 0, 1, -1, -3}},
+    {{4, 2, -25, 4, -2, -32, 4, -19, -41}, {1, -3, -17, 1, -6, -15, -7, -5, -20}, {0, 0, -40, -3, -7, -38, -7, -23, -40}, {0, -2, -8, 0, -2, -11, -1, -4, -16}, {1, 1, -8, 1, 0, -11, 1, -3, -14}, {12, 2, -13, 5, -3, -14, 4, -10, -15}, {1, 1, -15, 1, -7, -26, -6, -15, -38}, {17, 2, -16, 12, -7, -16, 9, -15, -16}, {1, 0, -12, 1, -4, -17, -6, -12, -26}, {1, 1, -11, 1, -11, -19, -11, -18, -27}, {4, 0, -6, 1, 0, -7, 2, -1, -9}, {-1, -1, -18, -1, -11, -28, -1, -21, -35}, {1, 1, -3, 1, -1, -7, 1, -7, -10}, {-2, -2, -5, -2, -3, -7, -2, -6, -9}, {0, -1, -7, 0, -5, -10, -1, -10, -12}, {1, 1, -3, 1, -3, -8, 1, -8, -11}},
+    {{0, -2, -25, 0, -7, -16, 0, -13, -26}, {0, 1, -6, -4, 1, -19, 1, -37, -50}, {0, 0, -4, 0, 0, -3, 0, -1, -5}, {1, 0, -28, 1, 0, -29, -2, -3, -32}, {2, 2, -16, 2, -18, -39, -13, -17, -35}, {-1, -1, -21, -4, -11, -25, -22, -22, -25}, {1, -1, -12, 1, -5, -12, -3, -9, -18}, {0, 0, -2, 0, 0, -2, 0, 0, -2}, {3, 0, -22, 3, -4, -28, 3, -13, -32}, {1, 1, -1, 1, 0, 0, 1, -1, -3}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {1, 1, -16, 1, -5, -22, 1, -16, -30}, {-3, -2, -2, -3, -2, -4, -4, -10, -31}, {10, 0, -13, 11, -5, -15, 9, -5, -17}},
     {{5, -1, 5, 5, -3, 5, 5, -4, 5}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, -4, 0, -2, -6, -1, -4, -7}, {7, 0, 0, 1, 0, 0, 0, 0, 0}, {10, 1, -2, 4, -5, -4, -1, -5, -4}, {-1, -1, -2, -1, -1, -2, -1, -1, -3}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{4, -1, -1, 4, -1, -1, 4, -1, 0}, {9, 0, -5, 8, -2, -3, 9, -5, 0}, {6, 0, 0, 5, -10, -1, 6, -8, -1}, {9, 0, -6, 9, -4, -8, 9, -9, -8}, {10, 1, -1, 10, -2, -1, 10, -2, -2}, {3, -3, -5, 3, 0, -5, 3, 0, -4}, {8, 0, -2, 8, 0, 0, 8, -6, -1}, {5, -1, -9, 5, -11, -13, 5, -8, -13}, {12, 2, -19, 7, -2, -27, 11, 1, -41}, {12, -1, -4, 0, -6, -4, -3, -5, -6}},
     {{0, 0, -1, 0, 0, 0, 0, -2, -3}, {1, 1, 1, 1, 1, 1, 1, 1, 0}, {1, 0, -3, 1, 0, -3, 1, 1, -1}, {2, 1, 0, 2, 0, 0, 2, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, -1, 0, 0, -5}, {0, -1, 0, 0, -2, -7, -2, -8, -9}},
     {{6, -2, -29, 8, -3, -33, 10, -3, -33}, {12, 2, -44, 15, 2, -62, 13, -1, -62}, {2, -1, -28, 2, -1, -33, 5, -7, -34}, {6, 0, -43, 9, -6, -52, 8, -12, -53}, {8, 1, -21, 13, 3, -21, 13, 0, -26}, {8, 0, -21, 13, -2, -22, 15, -4, -21}, {16, -2, -10, 18, 0, -9, 15, -1, -9}, {17, 1, -39, 24, -3, -54, 18, -8, -53}, {15, -1, -16, 19, -2, -17, 18, -2, -18}, {12, 1, -41, 20, -8, -45, 15, -13, -50}, {0, 0, 0, -1, 0, -4, 0, -5, -19}},
-    {{4, 2, -25, 4, -2, -32, 4, -19, -41}, {14, 1, -46, 22, 0, -44, 17, -20, -47}, {-4, 1, -1, 1, -4, -6, -1, -8, -16}, {10, 1, -26, -1, -19, -34, -26, -35, -55}, {16, -2, -10, 18, 0, -9, 15, -1, -9}, {15, -1, -16, 19, -2, -17, 18, -2, -18}, {6, 1, -20, 6, 0, -29, 4, -9, -34}, {16, 0, -36, 14, -16, -43, 0, -24, -45}, {3, 2, -20, 3, -4, -29, 3, -16, -34}, {7, 1, -31, 7, -6, -47, -3, -15, -52}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}},
-    {{-1, -7, -6, -1, -1, -10, -11, -11, -14}, {0, 0, 0, 0, 0, -1, -1, -2, -4}, {-1, 1, -3, 1, -3, -5, -3, -7, -10}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {-1, -1, 6, -1, -1, 3, 0, -1, 3}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, -5, 0, -1, -5, -3, -4, -7}, {1, 1, 0, -1, 0, 0, -1, -2, -2}, {4, 0, -11, 3, 0, -12, 2, 0, -12}, {6, 2, -15, 4, 2, -21, 3, 0, -14}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
+    {{4, 2, -25, 4, -2, -32, 4, -19, -41}, {14, 1, -46, 22, 0, -44, 17, -20, -47}, {-4, 1, -1, 1, -4, -6, -1, -8, -16}, {10, 1, -26, -1, -19, -34, -26, -35, -55}, {16, -2, -10, 18, 0, -9, 15, -1, -9}, {15, -1, -16, 19, -2, -17, 18, -2, -18}, {6, 1, -20, 6, 0, -29, 4, -9, -34}, {16, 0, -36, 14, -16, -43, 0, -24, -45}, {3, 2, -20, 3, -4, -29, 3, -16, -34}, {7, 1, -31, 7, -6, -47, -3, -15, -52}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {17, 2, -41, 13, 1, -39, 10, -19, -46}},
+    {{-1, -7, -6, -1, -1, -10, -11, -11, -14}, {0, 0, 0, 0, 0, -1, -1, -2, -4}, {-1, 1, -3, 1, -3, -5, -3, -7, -10}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {-1, -1, 6, -1, -1, 3, 0, -1, 3}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {0, 0, -5, 0, -1, -5, -3, -4, -7}, {1, 1, 0, -1, 0, 0, -1, -2, -2}, {4, 0, -11, 3, 0, -12, 2, 0, -12}, {6, 2, -15, 4, 2, -21, 3, 0, -14}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 0, -1, 0, -2, -1, -3, -6, -8}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -3, -5}, {-3, -1, -2, -1, -1, -1, -1, -4, -6}},
     {{0, 0, -4, 0, -7, -6, -2, -3, -5}, {-1, -1, -1, -1, -3, -1, -4, -5, -1}, {-1, -4, -3, -1, -1, -8, -1, -12, -12}, {-1, -2, -4, -1, -1, -5, -1, -3, -5}, {-1, -1, -1, -1, -1, -1, -1, -1, -1}, {-2, -1, -4, -1, -1, -2, -1, -5, -5}, {0, 0, -1, 0, 0, 0, -4, -10, 0}, {0, -2, -4, 0, 0, -18, -7, -11, -22}, {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{1, 1, -3, 1, -6, -1, 0, -13, -1}, {1, 0, -1, 1, 1, -4, 1, -3, -4}, {1, 1, -11, 1, -10, -20, -8, -16, -29}, {0, 0, -3, 0, -12, -13, -9, -13, -20}, {12, 0, -4, 3, -6, -16, -8, -12, -20}, {0, 0, -3, 0, -1, -10, -2, -8, -10}, {-1, -2, -2, -1, -5, -5, -3, -5, -3}, {0, 0, -8, 0, -7, -21, -3, -16, -18}, {0, 0, -6, 0, -3, -17, -4, -9, -17}, {1, 1, -1, 1, 1, -7, 0, -9, -8}},
 };
@@ -98,55 +116,69 @@ static const uint8_t LS_LIN[LS_NLIN][17] = {   /* the place (0 .. 127) at the ke
     {0, 12, 19, 28, 37, 44, 54, 61, 68, 76, 86, 92, 99, 107, 116, 122, 127},
     {0, 26, 32, 37, 43, 49, 55, 59, 63, 67, 70, 76, 83, 90, 99, 111, 127},
 };
-#define LS_NQP 60u
-static const char *const LS_QP_NAME[LS_NQP] = {"RATE", "RATE", "SPUTTER", "FLOW", "RATE", "BURST", "AMOUNT", "RATE", "SEEDS", "SPEED", "PRESSURE", "SPEED", "DIST", "ENERGY", "SWARM", "FLOW", "WIND", "GUST", "ORIFICE", "RATE", "WIND", "GUST", "RATE", "AREA", "VOLUME", "CRASH", "RATE", "AREA", "FLOW", "ROAR", "HEIGHT", "CHOP", "INTENSITY", "COUNT", "ACTIVITY", "CHORUS", "COUNT", "ACTIVITY", "RATE", "MOIST", "SIZE", "ROAR", "DENSITY", "ENERGY", "LOAD", "CREAK", "AMOUNT", "RATE", "RATE", "RATE", "PERIOD", "LEN", "FLOW", "BLADE", "AMOUNT", "GRIT", "GROWL", "PRESSURE", "SURGE", "FAULT"};
-static const uint8_t LS_QP_LH[LS_NQP][2] = {   /* each parameter's value at C4 (lo) and C6 (hi) */
-    {10, 120}, {20, 127}, {40, 127}, {5, 60}, {4, 105}, {20, 80}, {20, 120}, {30, 110}, {10, 127}, {20, 110}, {30, 100}, {20, 115}, {110, 25}, {40, 100}, {0, 127}, {40, 127}, {20, 127}, {20, 80}, {25, 110}, {0, 110}, {10, 127}, {30, 90}, {10, 127}, {30, 100}, {30, 110}, {40, 127}, {10, 127}, {60, 120}, {10, 127}, {0, 90}, {10, 127}, {30, 90}, {0, 127}, {1, 32}, {0, 127}, {0, 127}, {1, 16}, {0, 127}, {10, 120}, {20, 120}, {20, 100}, {30, 120}, {14, 127}, {60, 127}, {110, 15}, {15, 70}, {20, 127}, {20, 127}, {20, 127}, {15, 110}, {30, 90}, {20, 110}, {20, 110}, {20, 100}, {20, 120}, {10, 100}, {0, 127}, {30, 120}, {20, 100}, {0, 127},
+#ifdef LS_QUICK_ALL   /* every quick lane of the player (the host audit); the FM-1: its lanes' classic engines */
+#define LS_NQP 59u
+#define LS_NQUICK 41u
+#else
+#define LS_NQP 25u
+#define LS_NQUICK 18u
+#endif
+static const char *const LS_QP_NAME[LS_NQP] = {
+    "RATE", "BURST", "SEEDS", "DIST", "ENERGY", "WIND", "GUST", "CRASH", "INTENSITY", "CHORUS", "RATE", "DENSITY", "RATE", "RATE", "RATE", "PERIOD", "LEN", "FLOW", "BLADE", "AMOUNT", "GRIT", "GROWL", "PRESSURE", "SURGE", "FAULT",
+#ifdef LS_QUICK_ALL
+    "RATE", "SPUTTER", "FLOW", "AMOUNT", "RATE", "SPEED", "PRESSURE", "SPEED", "SWARM", "FLOW", "WIND", "GUST", "ORIFICE", "RATE", "RATE", "AREA", "VOLUME", "RATE", "AREA", "FLOW", "ROAR", "HEIGHT", "CHOP", "COUNT", "ACTIVITY", "COUNT", "ACTIVITY", "MOIST", "SIZE", "ROAR", "ENERGY", "LOAD", "CREAK", "AMOUNT",
+#endif
 };
-#define LS_NQUICK 42u
+static const uint8_t LS_QP_LH[LS_NQP][2] = {   /* each parameter's value at C4 (lo) and C6 (hi) */
+    {4, 105}, {20, 80}, {10, 127}, {110, 25}, {40, 100}, {10, 127}, {30, 90}, {40, 127}, {0, 127}, {0, 127}, {10, 120}, {14, 127}, {20, 127}, {20, 127}, {15, 110}, {30, 90}, {20, 110}, {20, 110}, {20, 100}, {20, 120}, {10, 100}, {0, 127}, {30, 120}, {20, 100}, {0, 127},
+#ifdef LS_QUICK_ALL
+    {20, 127}, {40, 127}, {5, 60}, {20, 120}, {30, 110}, {20, 110}, {30, 100}, {20, 115}, {0, 127}, {40, 127}, {20, 127}, {20, 80}, {25, 110}, {0, 110}, {10, 127}, {30, 100}, {30, 110}, {10, 127}, {60, 120}, {10, 127}, {0, 90}, {10, 127}, {30, 90}, {1, 32}, {0, 127}, {1, 16}, {0, 127}, {20, 120}, {20, 100}, {30, 120}, {60, 127}, {110, 15}, {15, 70}, {20, 127},
+#endif
+};
 static const ls_quick_t LS_QUICK[LS_NQUICK] = {
-    {"test", 0, 1, 0, 0, 0, 0, 0},
-    {"drip", 0, 1, 0, 0, 0, 1, 0},
-    {"candle", 0, 2, 0, 0, 0, 2, 0},
-    {"sparks", 0, 2, 0, 0, 0, 4, 0},
-    {"gravel", 0, 2, 0, 0, 0, 6, 0},
-    {"rainstick", -158272, 1, 1, 1, 0, 8, 8},
-    {"mineral", 0, 2, 0, 0, 0, 9, 0},
-    {"pebble", 0, 1, 0, 0, 0, 11, 0},
-    {"thunder", -152170, 2, 0, 0, 0, 12, 40},
-    {"bees", 0, 1, 0, 0, 0, 14, 0},
-    {"sandsong", 0, 1, 0, 0, 0, 15, 0},
-    {"aeolian", 0, 2, 0, 0, 0, 16, 0},
-    {"sand", 0, 1, 0, 0, 0, 18, 0},
-    {"lakeice", 0, 1, 0, 0, 0, 19, 0},
+    {"sparks", 0, 2, 0, 0, 0, 0, 0},
+    {"rainstick", -158272, 1, 1, 1, 0, 2, 8},
+    {"thunder", -152170, 2, 0, 0, 0, 3, 40},
     {"spring", -414314, 0, 2, 0, 0, 0, 20},
-    {"chimes", 0, 2, 3, 0, 1, 20, 0},
-    {"rainsurf", 0, 2, 0, 0, 0, 22, 0},
-    {"rockfall", -283242, 1, 0, 0, 0, 24, 120},
-    {"plate", -382501, 1, 4, 0, 0, 25, 20},
-    {"rainwater", 0, 2, 0, 0, 0, 26, 0},
-    {"stream", 0, 2, 0, 0, 0, 28, 0},
-    {"surf", 0, 2, 0, 0, 0, 30, 0},
-    {"storm", 0, 1, 0, 0, 0, 32, 0},
-    {"crickets", 0, 2, 0, 0, 0, 33, 0},
-    {"cicadas", -304340, 1, 5, 40, 0, 35, 15},
-    {"katydids", 0, 2, 0, 0, 0, 36, 0},
-    {"crumple", 0, 1, 6, 0, 0, 38, 0},
-    {"fire", 0, 3, 0, 0, 0, 39, 0},
+    {"chimes", 0, 2, 3, 0, 1, 5, 0},
+    {"plate", -382501, 1, 4, 0, 0, 7, 20},
+    {"storm", 0, 1, 0, 0, 0, 8, 0},
+    {"cicadas", -304340, 1, 5, 40, 0, 9, 15},
+    {"crumple", 0, 1, 6, 0, 0, 10, 0},
+    {"stonecloud", 0, 1, 7, 0, 0, 11, 0},
+    {"geiger", 0, 1, 0, 0, 0, 12, 0},
+    {"boil", 0, 1, 0, 0, 0, 13, 0},
+    {"relay", 0, 1, 0, 0, 0, 14, 0},
+    {"sonar", 0, 2, 0, 0, 0, 15, 0},
+    {"vent", 0, 2, 0, 0, 0, 17, 0},
+    {"squeal", 0, 3, 0, 0, 0, 19, 0},
+    {"steam", 0, 2, 0, 0, 0, 22, 0},
+    {"fluor", 0, 1, 0, 0, 0, 24, 0},
+#ifdef LS_QUICK_ALL
+    {"drip", 0, 1, 0, 0, 0, 25, 0},
+    {"candle", 0, 2, 0, 0, 0, 26, 0},
+    {"gravel", 0, 2, 0, 0, 0, 28, 0},
+    {"mineral", 0, 2, 0, 0, 0, 30, 0},
+    {"pebble", 0, 1, 0, 0, 0, 32, 0},
+    {"bees", 0, 1, 0, 0, 0, 33, 0},
+    {"sandsong", 0, 1, 0, 0, 0, 34, 0},
+    {"aeolian", 0, 2, 0, 0, 0, 35, 0},
+    {"sand", 0, 1, 0, 0, 0, 37, 0},
+    {"lakeice", 0, 1, 0, 0, 0, 38, 0},
+    {"rainsurf", 0, 2, 0, 0, 0, 39, 0},
+    {"rockfall", -283242, 1, 0, 0, 0, 41, 120},
+    {"rainwater", 0, 2, 0, 0, 0, 42, 0},
+    {"stream", 0, 2, 0, 0, 0, 44, 0},
+    {"surf", 0, 2, 0, 0, 0, 46, 0},
+    {"crickets", 0, 2, 0, 0, 0, 48, 0},
+    {"katydids", 0, 2, 0, 0, 0, 50, 0},
+    {"fire", 0, 3, 0, 0, 0, 52, 0},
     {"stonedrum", -435412, 0, 0, 0, 0, 0, 12},
-    {"stonecloud", 0, 1, 7, 0, 0, 42, 0},
     {"minerals", -397076, 0, 0, 0, 0, 0, 10},
-    {"glass", -283242, 1, 0, 0, 0, 43, 40},
-    {"wood", -256042, 2, 0, 0, 0, 44, 30},
-    {"ice", -283242, 1, 0, 0, 0, 46, 30},
-    {"geiger", 0, 1, 0, 0, 0, 47, 0},
-    {"boil", 0, 1, 0, 0, 0, 48, 0},
-    {"relay", 0, 1, 0, 0, 0, 49, 0},
-    {"sonar", 0, 2, 0, 0, 0, 50, 0},
-    {"vent", 0, 2, 0, 0, 0, 52, 0},
-    {"squeal", 0, 3, 0, 0, 0, 54, 0},
-    {"steam", 0, 2, 0, 0, 0, 57, 0},
-    {"fluor", 0, 1, 0, 0, 0, 59, 0},
+    {"glass", -283242, 1, 0, 0, 0, 55, 40},
+    {"wood", -256042, 2, 0, 0, 0, 56, 30},
+    {"ice", -283242, 1, 0, 0, 0, 58, 30},
+#endif
 };
 
 #endif

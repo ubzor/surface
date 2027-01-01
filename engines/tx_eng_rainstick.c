@@ -88,10 +88,10 @@ static void set_param(stick_t *s, unsigned id, unsigned v)
     if (v > PARAMS[id].max) v = PARAMS[id].max;
     s->p[id] = (uint8_t)v;
     switch (id) {
-    case P_SEEDS: s->seeds = tx_knob_exp(v, 50u, 435412); break;          /* 50 .. 5000 */
-    case P_TIME: s->t_ms = tx_knob_exp(v, 2000u, 217706); break;          /* 2 .. 20 s */
+    case P_SEEDS: s->seeds = tx_knob_exp_f(v, 50u, 435412); break;          /* 50 .. 5000 */
+    case P_TIME: s->t_ms = tx_knob_exp_f(v, 2000u, 217706); break;          /* 2 .. 20 s */
     case P_GRAIN:
-        s->gf = (int32_t)tx_exp2((int32_t)(860880 - (int32_t)v * 1120));  /* 9000 Hz x 2^(-2.17 v / 127) */
+        s->gf = (int32_t)tx_exp2_f((int32_t)(860880 - (int32_t)v * 1120));  /* 9000 Hz x 2^(-2.17 v / 127) */
         s->gr = 11469 + (int32_t)v * 28;                                  /* r 0.70 .. 0.92 */
         break;
     case P_LENGTH: s->len_l2 = 600137 - (int32_t)(v * 1414u); break;     /* log2(343 / 0.6 m) - v log2(6.67) / 127 */
@@ -136,7 +136,8 @@ static void cut(stick_t *s, voice_t *v)
 static void stick_param(void *st, uint8_t id, uint8_t val)
 {
     stick_t *s = (stick_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);

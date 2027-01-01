@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* A headless CLAP host for the plugin's tests: loads a .clap, plays a host-build script's MIDI lines through it
- * (tests/host.c's format: "T midi ST D1 D2", "T end"; every other line is ignored) and writes the output as a 32-bit
+ * (tests/host.c's format: "T midi ST D1 D2", "T end"; and "T param ID V": a host parameter's value at T, as a host's
+ * automation; every other line is ignored) and writes the output as a 32-bit
  * float WAV, the latency's frames dropped (the output starts at the app's own frame 0).
  *
  *   txp_clap_render PLUGIN.clap SCRIPT OUT.wav [--rate HZ] [--block N] [--keep-latency] [--state-check] [--cpu-from MS]
@@ -44,7 +45,7 @@
 
 #include "gui_shot.h"
 
-typedef struct { uint32_t t; uint8_t st, d1, d2; } sev_t;
+typedef struct { uint32_t t; uint8_t st, d1, d2, param; uint32_t pid; double pv; } sev_t;   /* (param: a "param" line) */
 static sev_t ev[16384];
 static uint32_t nev, end_ms = 6500;
 
@@ -57,8 +58,18 @@ static void read_script(const char *path)
         unsigned t = 0, a = 0, b = 0, c = 0;
         if (line[0] == '#' || sscanf(line, "%u %15s", &t, what) != 2) continue;
         if (!strcmp(what, "end")) { end_ms = t; continue; }
+        if (!strcmp(what, "param")) {
+            unsigned id = 0;
+            double v = 0.0;
+            if (sscanf(line, "%*u %*s %i %lf", (int *)&id, &v) != 2) continue;
+            memset(&ev[nev], 0, sizeof ev[nev]);
+            ev[nev].t = t; ev[nev].param = 1; ev[nev].pid = id; ev[nev].pv = v;
+            nev++;
+            continue;
+        }
         if (strcmp(what, "midi")) continue;
         sscanf(line, "%*u %*s %i %u %u", (int *)&a, &b, &c);
+        memset(&ev[nev], 0, sizeof ev[nev]);
         ev[nev].t = t; ev[nev].st = (uint8_t)a; ev[nev].d1 = (uint8_t)b; ev[nev].d2 = (uint8_t)c;
         nev++;
     }
@@ -73,7 +84,8 @@ static void h_nop(const clap_host_t *h) { (void)h; }
 static const clap_host_t HOST = { CLAP_VERSION_INIT, 0, "txp_clap_render", "Textura", "", "1", h_ext, h_nop, h_nop, h_nop };
 
 /* the block's events */
-typedef struct { clap_event_midi_t e[512]; uint32_t n; } evl_t;
+typedef union { clap_event_header_t header; clap_event_midi_t m; clap_event_param_value_t p; } evu_t;
+typedef struct { evu_t e[512]; uint32_t n; } evl_t;
 static uint32_t el_size(const clap_input_events_t *l) { return ((const evl_t *)l->ctx)->n; }
 static const clap_event_header_t *el_get(const clap_input_events_t *l, uint32_t i) { return &((const evl_t *)l->ctx)->e[i].header; }
 static uint32_t fz_n;                    /* --fuzz: the parameter events of one flush */
@@ -231,7 +243,7 @@ enum { W_ROW = 1, W_VOL, W_MUTE, W_SOLO, W_DOT, W_LUP = 9, W_SET = 10, W_VMAP = 
        W_SAVEGO, W_NAME, W_TEMPO, W_ROWS, W_PLACE, W_MAPR, W_SELDOT, W_STEP, W_CMETER, W_TIP, W_PREVIEW, W_PVSTEP, W_FXD, W_SWAP, W_LRUN, W_DRUN,
        W_SRC, W_GRIP, W_TAG, W_MBAR, W_MCLEAR, W_MDONE, W_MENU, W_CLRALL, W_CLRYES, W_CLRNO, W_MSG, W_NOMOVE, W_MAMT, W_MSM,
        W_DICE, W_RND, W_RNDTICK, W_RNDGO, W_LVL, W_NAMEDICE, W_HELP, W_RNDMENU, W_TOUR, W_TOURLIT, W_TOURBTN, W_LOGO, W_VMS, W_BINMENU,
-       W_SDICE, W_MUTEALL, W_EDICE, W_TKEY, W_TSTEP, W_TWELL, W_TAP, W_FOLLOW, W_GROLE, W_GPULSE, W_FPEAK, W_TRUN };
+       W_SDICE, W_MUTEALL, W_EDICE, W_TKEY, W_TSTEP, W_TWELL, W_TAP, W_FOLLOW, W_GROLE, W_GPULSE, W_FPEAK, W_TRUN, W_PLABEL };
 enum { W_PREV = 6, W_NEXT = 7, W_LDN = 8, W_CLOSE = 11, W_PICKER = 20, W_LIST = 23, W_KEEP = 24 };
 #define ID_KEYS 0x10001u                 /* (bridge.h TXP_ID_KEYS) */
 static int gui_hit(const clap_plugin_t *p, const txg_gui_shot_t *xs, int kind, int lane)   /* a click on a control */
@@ -704,6 +716,76 @@ static int gui_test5c_drawer(const clap_plugin_t *p, const txg_gui_shot_t *xs)  
     if (!gui_open_fx(p, xs, -1)) { fprintf(stderr, "gui: Esc did not close the drawer\n"); bad = 1; }
     printf("gui drawer: switched, closed by its section, closed by Esc\n");
     if (!gui_hit(p, xs, W_SELDOT, s0)) return 5;
+    gui_wait(); gui_flush(p); xs->tick(p);
+    return bad;
+}
+/* the place's labels with the sources stacked on one spot, close together and apart, on MAP and on SPACE: none on
+ * another (2 px apart) or on a dot, each inside the place, the selected lane's there and its dot drawn over the rest
+ * (its red ring whole); PAN and DIST put back */
+static int gui_test_labels(const clap_plugin_t *p, const txg_gui_shot_t *xs)
+{
+    static const char *const SC[3] = {"stacked", "near", "apart"};
+    uint32_t id[32];
+    int v[32], keep[32], n = 0, bad = 0;
+    for (int k = 0; k < 16; k++) { id[n] = LANE_ID(k, 4); keep[n] = (int)gui_value(p, id[n]); n++; id[n] = LANE_ID(k, 9); keep[n] = (int)gui_value(p, id[n]); n++; }
+    for (int view = 0; view < 2; view++)
+        for (int sc = 0; sc < 3; sc++) {
+            float lb[16][4], dt[16][4], pl[4];
+            int nl = 0, nd = 0, dk[16], lk[16], sel, w, h;
+            const uint32_t *px;
+            for (int k = 0; k < 16; k++) {
+                v[2 * k] = sc == 0 ? 64 : sc == 1 ? 58 + 3 * k : 10 + 7 * k;
+                v[2 * k + 1] = sc == 0 ? 50 : sc == 1 ? 44 + 4 * (k % 3) : 20 + 6 * k;
+            }
+            gui_set(p, id, v, 32);
+            if (!gui_hit(p, xs, view ? W_VSPACE : W_VMAP, -1)) return 5;
+            for (int i = 0; i < 3; i++) { gui_wait(); gui_flush(p); xs->tick(p); }
+            sel = xs->sel(p);
+            if (!xs->find(p, W_PLACE, -1, pl)) { fprintf(stderr, "gui labels: no place\n"); return 5; }
+            for (int k = 0; k < 16; k++) {
+                if (xs->find(p, W_DOT, k, dt[nd])) dk[nd++] = k;
+                if (xs->find(p, W_PLABEL, k, lb[nl])) lk[nl++] = k;
+            }
+            printf("gui labels: %s %s, %d dots, %d labels\n", view ? "SPACE" : "MAP", SC[sc], nd, nl);
+            for (int i = 0; i < nl; i++) {
+                if (lb[i][0] < pl[0] || lb[i][0] + lb[i][2] > pl[0] + pl[2] + 0.5f || lb[i][1] < pl[1] || lb[i][1] + lb[i][3] > pl[1] + pl[3] + 0.5f) {
+                    fprintf(stderr, "gui labels: %s %s: lane %d's label outside the place\n", view ? "SPACE" : "MAP", SC[sc], lk[i] + 1); bad = 1;
+                }
+                for (int j = 0; j < nd; j++) {   /* (a dot: 10 px round its centre, 12 the selected's ring) */
+                    float e = dk[j] == sel ? 11.f : 9.f, cx = dt[j][0] + dt[j][2] * 0.5f, cy = dt[j][1] + dt[j][3] * 0.5f;
+                    if (lb[i][0] < cx + e && lb[i][0] + lb[i][2] > cx - e && lb[i][1] < cy + e && lb[i][1] + lb[i][3] > cy - e) {
+                        fprintf(stderr, "gui labels: %s %s: lane %d's label on lane %d's dot\n", view ? "SPACE" : "MAP", SC[sc], lk[i] + 1, dk[j] + 1); bad = 1;
+                    }
+                }
+                for (int j = i + 1; j < nl; j++)
+                    if (lb[i][0] < lb[j][0] + lb[j][2] && lb[i][0] + lb[i][2] > lb[j][0] && lb[i][1] < lb[j][1] + lb[j][3] && lb[i][1] + lb[i][3] > lb[j][1]) {
+                        fprintf(stderr, "gui labels: %s %s: the labels of lanes %d and %d overlap\n", view ? "SPACE" : "MAP", SC[sc], lk[i] + 1, lk[j] + 1); bad = 1;
+                    }
+            }
+            {   /* the selected lane: its label, its ring over the other dots */
+                int has = 0, red = 0;
+                for (int i = 0; i < nl; i++) has |= lk[i] == sel;
+                if (!has && nd) { fprintf(stderr, "gui labels: %s %s: no label for the selected lane %d\n", view ? "SPACE" : "MAP", SC[sc], sel + 1); bad = 1; }
+                if (!view && xs->grab(p, 0, &px, &w, &h))
+                    for (int j = 0; j < nd; j++) {
+                        double s = (double)w / 1200.0 < (double)h / 720.0 ? (double)w / 1200.0 : (double)h / 720.0;
+                        float cx = dt[j][0] + dt[j][2] * 0.5f, cy = dt[j][1] + dt[j][3] * 0.5f;
+                        if (dk[j] != sel) continue;
+                        for (int a = 0; a < 8; a++) {   /* (along each of 8 rays, 8 .. 10 px out: the 1.4 px ring) */
+                            int hit = 0;
+                            for (double rr = 7.5; rr <= 10.5 && !hit; rr += 0.25) {
+                                int x = (int)lround((cx + cos(a * 0.785398) * rr) * s), y = (int)lround((cy + sin(a * 0.785398) * rr) * s);
+                                uint32_t c = x >= 0 && y >= 0 && x < w && y < h ? px[(size_t)y * (size_t)w + (size_t)x] : 0u;
+                                hit = (c >> 16 & 255u) > 150u && (c >> 8 & 255u) < 110u && (c & 255u) < 110u;
+                            }
+                            red += hit;
+                        }
+                        if (red < 6) { fprintf(stderr, "gui labels: MAP %s: the selected dot's ring shows at %d of 8 points\n", SC[sc], red); bad = 1; }
+                    }
+            }
+        }
+    gui_set(p, id, keep, 32);
+    (void)gui_hit(p, xs, W_VSPACE, -1);   /* (SPACE, as step 3b left it: the state's check reads it) */
     gui_wait(); gui_flush(p); xs->tick(p);
     return bad;
 }
@@ -2166,6 +2248,7 @@ static int gui_shot(const clap_plugin_t *p, const char *png, int pw, int ph, int
         if (gui_test5b(p, xs)) bad = 1;
         if (gui_test5c_drawer(p, xs)) bad = 1;
         if (gui_test5h_ms(p, xs)) bad = 1;
+        if (gui_test_labels(p, xs)) bad = 1;
         if (gui_test5c_preview(p, xs)) bad = 1;
         if (gui_test5c_rows(p, xs)) bad = 1;
         if (gui_test_muteall(p, xs)) bad = 1;
@@ -2357,13 +2440,21 @@ int main(int argc, char **argv)
         /* an event at T ms: the host frame ceil(T x rate / 1000), the first whose time is T ms or later */
         while (ei < nev && evl.n < 512u) {
             uint32_t h = (uint32_t)ceil((double)ev[ei].t * rate / 1000.0 - 1e-9);
-            clap_event_midi_t *e;
+            evu_t *u;
             if (h >= at + n) break;
-            e = &evl.e[evl.n++];
-            memset(e, 0, sizeof *e);
-            e->header.size = sizeof *e; e->header.space_id = CLAP_CORE_EVENT_SPACE_ID; e->header.type = CLAP_EVENT_MIDI;
-            e->header.time = h < at ? 0 : h - at;
-            e->data[0] = ev[ei].st; e->data[1] = ev[ei].d1; e->data[2] = ev[ei].d2;
+            u = &evl.e[evl.n++];
+            memset(u, 0, sizeof *u);
+            if (ev[ei].param) {          /* (a host's automation: the parameter's value) */
+                clap_event_param_value_t *e = &u->p;
+                e->header.size = sizeof *e; e->header.space_id = CLAP_CORE_EVENT_SPACE_ID; e->header.type = CLAP_EVENT_PARAM_VALUE;
+                e->header.time = h < at ? 0 : h - at;
+                e->param_id = ev[ei].pid; e->note_id = -1; e->port_index = -1; e->channel = -1; e->key = -1; e->value = ev[ei].pv;
+            } else {
+                clap_event_midi_t *e = &u->m;
+                e->header.size = sizeof *e; e->header.space_id = CLAP_CORE_EVENT_SPACE_ID; e->header.type = CLAP_EVENT_MIDI;
+                e->header.time = h < at ? 0 : h - at;
+                e->data[0] = ev[ei].st; e->data[1] = ev[ei].d1; e->data[2] = ev[ei].d2;
+            }
             ei++;
         }
         memset(&ob, 0, sizeof ob);

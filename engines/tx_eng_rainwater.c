@@ -83,7 +83,7 @@ static uint32_t tx_isqrt_rw(uint32_t x)
     return r;
 }
 
-static int32_t log2_q16(uint32_t x) { return (32 << 16) - (int32_t)(tx_neglog2_q12(x ? x : 1u) << 4); }
+static inline int32_t log2_q16(uint32_t x) { return tx_log2_q16(x ? x : 1u); }
 
 static void rates(rw_t *s)
 {
@@ -110,10 +110,10 @@ static void set_param(rw_t *s, unsigned id, unsigned v)
     if (v > PARAMS[id].max) v = PARAMS[id].max;
     s->p[id] = (uint8_t)v;
     if (id == P_DIST) {                                      /* high-cut 20 kHz .. 2.5 kHz (log), level 1 .. 1/4 */
-        uint32_t fc = tx_knob_exp(127u - v, 2500u, 196608);
-        s->olpa = 32768 - (int32_t)tx_exp2((15 << 16) - (int32_t)((fc > 20000u ? 20000u : fc) * 862u >> 6));
+        uint32_t fc = tx_knob_exp_f(127u - v, 2500u, 196608);
+        s->olpa = 32768 - (int32_t)tx_exp2_f((15 << 16) - (int32_t)((fc > 20000u ? 20000u : fc) * 862u >> 6));
         if (s->olpa < 64) s->olpa = 64;
-        s->ga = (int32_t)tx_exp2((15 << 16) - (int32_t)v * 1032);   /* -12 dB over the range */
+        s->ga = (int32_t)tx_exp2_f((15 << 16) - (int32_t)v * 1032);   /* -12 dB over the range */
     } else rates(s);
 }
 
@@ -145,7 +145,8 @@ static void rw_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void rw_param(void *st, uint8_t id, uint8_t val)
 {
     rw_t *s = (rw_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         uint32_t cut, i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NH ? NH : val);
@@ -232,7 +233,8 @@ TX_AUDIO_CODE static void rw_render(void *st, int32_t *mix, unsigned n)
         uint32_t lam[NC], mu[NC];
         unsigned c, room;
         for (c = 0; c < NC; c++) {
-            lam[c] = (uint32_t)(((uint64_t)s->lam_q8[c] * (uint32_t)w) >> 15);
+            lam[c] = tx_cloud_thin(&s->cloud, (uint32_t)(((uint64_t)s->lam_q8[c] * (uint32_t)w) >> 15));   /* (DIVIDE
+                                                              * below x1: the drops that much rarer, each as it was) */
             mu[c] = (lam[c] >> 4) * n / 2756u;               /* expected in this block, Q8 (fs / 16 = 2756) */
         }
         /* large and very large: few, all explicit */

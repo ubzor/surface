@@ -187,7 +187,7 @@ typedef struct {
 
 #define MUL15(a, b) ((((a) >> 15) * (b)) + ((((a) & 0x7FFF) * (b)) >> 15))
 
-static int32_t log2_q16(uint32_t x) { return (32 << 16) - (int32_t)(tx_neglog2_q12(x ? x : 1u) << 4); }
+static inline int32_t log2_q16(uint32_t x) { return tx_log2_q16(x ? x : 1u); }
 static int32_t db_q11(int32_t db10) { return (int32_t)tx_exp2((11 << 16) + db10 * 1089); }   /* tenths of a dB -> Q11 */
 static uint32_t corner_a(uint32_t hz) { return 32768u - tx_exp2((15 << 16) - (int32_t)((hz > 20000u ? 20000u : hz) * 862u >> 6)); }
 
@@ -215,7 +215,7 @@ static void surface(rain_t *s)
     if (s->hk) { a = b = HSURF[s->hk - 1u]; fr = 0; }        /* the ice kinds: their own surface */
     int32_t q4 = (a->q4 * (128 - (int32_t)fr) + b->q4 * (int32_t)fr) >> 7;
     int32_t lq = (log2_q16(a->pq) * (128 - (int32_t)fr) + log2_q16(b->pq) * (int32_t)fr) >> 7;
-    uint32_t pq = tx_exp2(lq);
+    uint32_t pq = tx_exp2_f(lq);
 #define MIX(x, y) (((int32_t)(x) * (128 - (int32_t)fr) + (int32_t)(y) * (int32_t)fr) >> 7)
     if (q4 < 4) q4 = 4;
     if (s->lite || s->hk == NHK) {   /* the lite surface (a host's cheaper rain, under its own sounds; sleet, whose
@@ -224,8 +224,8 @@ static void surface(rain_t *s)
         s->nbl = LITE_NB;
         s->bq = (int32_t)(65536u / (uint32_t)q4);
         for (i = 0; i < LITE_NB; i++) {
-            uint32_t hz = tx_exp2(473750 + (int32_t)i * 65536 + 16384);
-            s->bf[i] = tx_svf_coef(hz);
+            uint32_t hz = tx_exp2_f(473750 + (int32_t)i * 65536 + 16384);
+            s->bf[i] = tx_svf_coef_f(hz);
             s->bgin[i] = (int32_t)tx_svf_gin_noise(hz, (uint32_t)q4 * 4u);
             s->bg[i] = (db_q11(MIX(a->g[2 * i], b->g[2 * i]) * 10 + ((int32_t)(2 * i) - 9) * 30)
                         + db_q11(MIX(a->g[2 * i + 1], b->g[2 * i + 1]) * 10 + ((int32_t)(2 * i + 1) - 9) * 30));
@@ -234,8 +234,8 @@ static void surface(rain_t *s)
         s->nbl = NB;
         s->bq = (int32_t)(65536u / (uint32_t)q4);            /* 16384 / Q */
         for (i = 0; i < NB; i++) {
-            uint32_t hz = tx_exp2(473750 + (int32_t)i * 32768);   /* 150 Hz x 2^(i/2) .. 1.7 kHz */
-            s->bf[i] = tx_svf_coef(hz);
+            uint32_t hz = tx_exp2_f(473750 + (int32_t)i * 32768);   /* 150 Hz x 2^(i/2) .. 1.7 kHz */
+            s->bf[i] = tx_svf_coef_f(hz);
             s->bgin[i] = (int32_t)tx_svf_gin_noise(hz, (uint32_t)q4 * 4u);
             s->bg[i] = db_q11(MIX(a->g[i], b->g[i]) * 10 + ((int32_t)i - 9) * 30);   /* + 6 dB / oct: a plate radiates
                                                               * better as f rises (below coincidence), then the surface */
@@ -243,15 +243,15 @@ static void surface(rain_t *s)
     }
     s->pq = (int32_t)(16384u / (pq < 2u ? 2u : pq));
     for (i = 0; i < NPANEL; i++) {
-        uint32_t hz = tx_exp2(MIX(log2_q16(a->pf[i]) >> 4, log2_q16(b->pf[i]) >> 4) << 4);
-        s->pf[i] = tx_svf_coef(hz);
+        uint32_t hz = tx_exp2_f(MIX(log2_q16(a->pf[i]) >> 4, log2_q16(b->pf[i]) >> 4) << 4);
+        s->pf[i] = tx_svf_coef_f(hz);
         s->pgin[i] = (int32_t)tx_svf_gin_noise(hz, pq * 16u);
         s->pg[i] = db_q11(MIX(a->pg, b->pg) * 10 - (int32_t)i * 15 + 120);
     }
     s->spg = db_q11(MIX(a->sp, b->sp) * 10);
     {   /* the air path runs on the splash already at the bands' scale: its gain re the splash's, Q15 (x 4: the scales) */
         int32_t l = (17 << 16) + (MIX(a->air, b->air) - MIX(a->sp, b->sp)) * 10890;   /* log2 Q16 */
-        int32_t r = l >= (15 << 16) ? 32767 : (int32_t)tx_exp2(l);
+        int32_t r = l >= (15 << 16) ? 32767 : (int32_t)tx_exp2_f(l);
         s->airg = r > 32767 ? 32767 : r;
     }
     s->spa = (int32_t)corner_a((uint32_t)MIX(a->spc, b->spc) * 100u);
@@ -376,7 +376,7 @@ static void set_param(rain_t *s, unsigned id, unsigned v)
         rates(s);
     }
     if (id == P_SURFACE || id == P_INSIDE || id == P_HAIL) {   /* the top: the surface's damping, or inside the roof */
-        uint32_t in = tx_knob_exp(127u - s->p[P_INSIDE], 600u, 315000);   /* 600 Hz .. 16.6 kHz */
+        uint32_t in = tx_knob_exp_f(127u - s->p[P_INSIDE], 600u, 315000);   /* 600 Hz .. 16.6 kHz */
         if (id != P_INSIDE) surface(s);
         s->olpa = (int32_t)corner_a(in < s->top ? in : s->top);
     } else rates(s);
@@ -419,7 +419,8 @@ static void rain_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void rain_param(void *st, uint8_t id, uint8_t val)
 {
     rain_t *s = (rain_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) s->limit = (uint8_t)(val < 1u ? 1u : val > 32u ? 32u : val);
     else if (id == TX_PID_LEVEL) s->level = tx_level_q15(val > 127u ? 127u : val);
     else set_param(s, id, val);
@@ -622,7 +623,7 @@ TX_AUDIO_CODE static void rain_render(void *st, int32_t *mix, unsigned n)
     }
     for (j = 0; j < n; j++) fb[j] = 0;
     nlim = s->hk == NHK && s->limit > SLEET_NEAR ? SLEET_NEAR : s->limit;   /* (sleet: its tiny pellets, CPU) */
-    if (s->hk) {                                             /* ice: the fall surging */
+    if (s->hk && tx_cloud_tick(&s->cloud)) {                 /* ice: the fall surging (DIVIDE below x1: that much slower) */
         s->surge += ((tx_rand_s15(r) * 3) >> (HSHIFT / 2 + 2)) - (s->surge >> HSHIFT);
         s->surge = s->surge > 32767 ? 32767 : s->surge < -32767 ? -32767 : s->surge;
     }
@@ -640,7 +641,8 @@ TX_AUDIO_CODE static void rain_render(void *st, int32_t *mix, unsigned n)
         for (c = 0; c < NC; c++) {
             int32_t *bc = !s->hk && (c & 1u) ? b2 : buf;
             if (c == 2u && (on & 3u)) corners(s, ex, buf, b2, 0u, on, farc, n);   /* (classes 0, 1: buf free again) */
-            uint32_t lam = (uint32_t)(((((uint64_t)s->lam_q8[c] * (uint32_t)s->wet) >> 15) * sg) >> 12);
+            uint32_t lam = tx_cloud_thin(&s->cloud, (uint32_t)(((((uint64_t)s->lam_q8[c] * (uint32_t)s->wet) >> 15) * sg) >> 12));
+                                                             /* (DIVIDE below x1: the drops that much rarer) */
             uint32_t mu_q8 = (lam >> 4) * n / 2756u;           /* drops expected in this block, Q8 (fs / 16 = 2756) */
             int32_t a = (int32_t)(((int64_t)s->amp[c] * s->level) >> 15);
             int32_t mom = (int32_t)(((uint64_t)(uint32_t)a * s->len[c] * s->mtab) >> 15);   /* a far drop's momentum (Q15 x samples) */
@@ -706,8 +708,8 @@ TX_AUDIO_CODE static void rain_render(void *st, int32_t *mix, unsigned n)
             s->flp[0] = lp;
         }
         if (s->drip_q8) {                                    /* the drips: each its own size, fall and place */
-            uint32_t mu_q8 = (uint32_t)(((uint64_t)s->drip_q8 * (uint32_t)s->wet * n) >> 15), d = 0;
-            mu_q8 /= 44100u;
+            uint32_t mu_q8 = tx_cloud_thin(&s->cloud, (uint32_t)(((uint64_t)s->drip_q8 * (uint32_t)s->wet * n) >> 15)), d = 0;
+            mu_q8 /= 44100u;                                 /* (thinned: DIVIDE below x1) */
             if (mu_q8) {
                 uint32_t mean = 65536u / mu_q8, acc = tx_cloud_exp_q8(&s->cloud, mean);
                 while (acc < 256u && d < 4u) {

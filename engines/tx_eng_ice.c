@@ -173,7 +173,8 @@ static void ice_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void ice_param(void *st, uint8_t id, uint8_t val)
 {
     ice_t *s = (ice_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i, k;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);
@@ -203,12 +204,12 @@ static void body_strike(ice_t *s, unsigned note, int32_t a, uint32_t tc, int fre
     else b->done = (uint8_t)o;
     if (!b->used || b->note != note || fresh) {
         int32_t own = fresh ? ((tx_rand_s15(&s->cloud.rng) * 19661) >> 15) + (tx_vary_tone(&s->vy) >> 1) : 0;
-        if (cu) f1 = tx_exp2(539293 + s->size_l2 * 2 / 3 + ((int32_t)note - 60) * 5461);   /* 300 Hz x 2^(0..2) */
+        if (cu) f1 = tx_exp2_f(539293 + s->size_l2 * 2 / 3 + ((int32_t)note - 60) * 5461);   /* 300 Hz x 2^(0..2) */
         else {
             s->f1_l2 = tx_log2_q16(3140u) - 267150 + 217706 - s->size_l2 + ((int32_t)note - 60) * 5461 + own;   /* 0.059 c / L */
-            f1 = tx_exp2(s->f1_l2);
+            f1 = tx_exp2_f(s->f1_l2);
         }
-        sig = cu ? 256u : (40u + tx_rand_below(&s->cloud.rng, 210u)) * 256u;   /* how it lies: on ice .. in snow (40 .. 250 /s, ours) */
+        sig = cu ? 256u : (40u + tx_rand_below_f(&s->cloud.rng, 210u)) * 256u;   /* how it lies: on ice .. in snow (40 .. 250 /s, ours) */
         for (k = 0; k < NMB; k++) {
             uint32_t f = (f1 * (cu ? GLS_R[k] : ROD_R[k])) >> 10;
             b->m[k].amp = 0; b->m[k].ph = 0;

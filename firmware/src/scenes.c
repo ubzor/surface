@@ -316,6 +316,7 @@ static int32_t scn_def_in(const scn_t *s, uint32_t id)
     }
     return scn_def_of(id);
 }
+static int scn_has_rate(const scn_t *s) { return scn_rec_of(s, PID(P_GLOBAL, PG_RATE)) >= 0; }
 static void scn_add(scn_t *s, uint32_t id, int32_t v)
 {
     if (s->nrec < SCN_REC_MAX) { s->r[s->nrec].id = (uint16_t)id; s->r[s->nrec].v = (int16_t)v; s->nrec++; }
@@ -361,6 +362,8 @@ static void scn_capture(scn_t *s)
         for (i = 0; i < c->n; i++) if (c->cv[i] != 0xFF) scn_add(s, PID(P_LS(k), PL_CARD0 + i), c->cv[i]);   /* (the ones set) */
     }
     scn_add(s, PID(P_GLOBAL, PG_FINE), (int32_t)tempo_bpm10() - 400);
+    if (rt_master != TX_RATE_X1) scn_add(s, PID(P_GLOBAL, PG_RATE), rt_master);   /* (DIVIDE beside the tempo;
+                                                 * x1: none, as a scene of before) */
     for (i = 0; i < SCN_DEF_N; i++) { uint32_t id = scn_def_id(i); scn_add_nd(s, id, p_get(id)); }
 }
 /* a factory scene: preset i (presets.c), its effects as records (PR_FX: the values off their defaults), the
@@ -650,7 +653,10 @@ static void scn_apply_poll(void)
         uint32_t rs = P_SCOPE(r->id), ri = P_IDX(r->id);
         if (scn_fx_id(r->id) && (rs == P_GLOBAL || !scn_ap_fx)) continue;   /* (set as the load started, or kept;
                                                  * a lane's DRIVE, retired: below) */
-        if (rs == P_GLOBAL && ri == PG_FINE) { if (tm.scn_tempo) tempo_set10((uint32_t)(r->v + 400)); }
+        if (rs == P_GLOBAL && ri == PG_FINE) {
+            if (tm.scn_tempo) { tempo_set10((uint32_t)(r->v + 400)); if (!scn_has_rate(scn_ap)) rt_set_master(TX_RATE_X1); }
+        }                                       /* (with the tempo: its DIVIDE, x1 when it has none) */
+        else if (rs == P_GLOBAL && ri == PG_RATE) { if (tm.scn_tempo) p_set(r->id, r->v); }
         else if (P_IS_LANE(rs) && ri >= PL_ODRIVE0 && ri < PL_ODRIVE0 + TX_DR_NP) {   /* (a lane's DRIVE, retired) */
             if (rs == scn_ap_drv) p_set(PID(P_GLOBAL, PG_DRIVE0 + ri - PL_ODRIVE0), r->v);
         }
@@ -913,12 +919,12 @@ static void scn_pc(uint32_t p)                  /* MIDI program change (channel 
 #if SC_N > 4
 typedef struct { uint8_t ver, scene, clock, in_usb, in_trs, palette, scn_tempo, out_off; uint16_t bpm10; uint8_t scn_fx, layout;
                  uint8_t scale, root, selch, lch[4], spare, scm, scf, sct, spare2;
-                 uint8_t lchx[SC_N - 4u], chg, output, spare3, binamt, binhead; } tx_set_t;   /* (more lanes: lane 5 .. SC_N's channels, FX CHANNEL, each
+                 uint8_t lchx[SC_N - 4u], chg, output, rate, binamt, binhead; } tx_set_t;   /* (more lanes: lane 5 .. SC_N's channels, FX CHANNEL, each
                                                  * XOR its default as lch) */
 #define SET_LCH_OF(s, k) ((k) < 4u ? (s)->lch[k] : (s)->lchx[(k) - 4u])
 #else
 typedef struct { uint8_t ver, scene, clock, in_usb, in_trs, palette, scn_tempo, out_off; uint16_t bpm10; uint8_t scn_fx, layout;
-                 uint8_t scale, root, selch, lch[SC_N], spare, scm, scf, sct, spare2, output, spare3, binamt, binhead; } tx_set_t;
+                 uint8_t scale, root, selch, lch[SC_N], spare, scm, scf, sct, spare2, output, rate, binamt, binhead; } tx_set_t;
 #define SET_LCH_OF(s, k) ((s)->lch[k])
 #endif
                                                 /* (scn_tempo, out_off, palette, scn_fx, layout: once spare bytes, 0 = as
@@ -974,6 +980,7 @@ static void set_take(tx_set_t *s)
     s->selch = (uint8_t)(nt_selch ^ 1u);
     s->output = (uint8_t)(p_output ^ OUTPUT_DEF);
     s->binamt = (uint8_t)(p_binamt ^ TX_MIX_AMT_DEF); s->binhead = (uint8_t)(p_binhead ^ TX_MIX_HEAD_MEDIUM);
+    s->rate = (uint8_t)(rt_master ^ TX_RATE_X1);      /* (DIVIDE, with the tempo: XOR x1, once a spare byte) */
 #if SC_N > 4
     for (k = 0; k < SC_N; k++) *(k < 4u ? &s->lch[k] : &s->lchx[k - 4u]) = (uint8_t)(nt_lch[k] ^ (k + 1u));
     s->chg = (uint8_t)(p_chg ^ 5u);
@@ -1033,6 +1040,7 @@ static void scn_init(void)
         if (s.output) p_set(PID(P_GLOBAL, PG_OUTPUT), (s.output ^ OUTPUT_DEF) & 1u);   /* (0: the default, as booted) */
         if (s.binamt) p_set(PID(P_GLOBAL, PG_BINAMT), s.binamt ^ TX_MIX_AMT_DEF);   /* (p_set keeps them in range) */
         if (s.binhead) p_set(PID(P_GLOBAL, PG_BINHEAD), s.binhead ^ TX_MIX_HEAD_MEDIUM);
+        if (s.rate) p_set(PID(P_GLOBAL, PG_RATE), s.rate ^ TX_RATE_X1);   /* (p_set keeps it in range) */
 #if SC_N > 4
         for (k = 0; k < SC_N; k++) p_set(PID(P_GLOBAL, PG_LCH(k)), SET_LCH_OF(&s, k) ^ (k + 1u));
         p_set(PID(P_GLOBAL, PG_CHG), s.chg ^ 5u);

@@ -97,6 +97,16 @@ def main():
         nv = page.eval_on_selector_all("#lanes-box .vol", "x => x.length")
         check(v == [40, 40] and nv == 4, f"a volume per sound: set 40, kept with the sound across landscapes ({v}), {nv} volume sliders")
         page.evaluate("window.txTest.vol(0, 100)")
+        nr = page.eval_on_selector_all("#lanes-box .lane select", "x => x.length")
+        rq = page.evaluate("""(() => { const m = document.querySelector("#lanes-box .master-rate select");
+            m.value = 12; m.dispatchEvent(new Event('change'));
+            const a = [Module._txw_rate(0, 12, 16) >>> 0, Module._txw_rate(3, 12, 16) >>> 0];
+            m.value = 16; m.dispatchEvent(new Event('change'));
+            return a.concat([Module._txw_rate(0, 16, 16) >>> 0]); })()""")
+        check(nr == 0 and rq == [1 << 16 | 4, 1 << 16 | 4, 1 << 16 | 1],
+              f"DIVIDE: one list, no lane's own; /4 on every lane, back to x1 ({nr}, {rq})")
+        own = page.evaluate("(window.txTest.family(1), [window.txTest.own(0, 4, 'CLINK'), window.txTest.own(0, 3, 'CLINK')])")
+        check(own == [["pebble", 115], ["gravel", -1]], f"a sound's own values (marbles: CLINK 115 on its pebble), none on the next sound (gravel): {own}")
         page.evaluate("window.txTest.family(0)")
         page.evaluate("window.txTest.setLaneMode(false)")   # (the classic checks below: lane mode off, layers 2-4 off)
         for k in (1, 2, 3):

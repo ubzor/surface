@@ -117,13 +117,6 @@ static uint32_t isqrt32(uint32_t x)
     while (bit) { if (x >= r + bit) { x -= r + bit; r = (r >> 1) + bit; } else r >>= 1; bit >>= 2; }
     return r;
 }
-static int32_t gauss_q12(tx_rng_t *r)
-{
-    uint32_t a = tx_rand(r), b = tx_rand(r);
-    int32_t s = (int32_t)((a >> 16) + (a & 0xFFFFu) + (b >> 16) + (b & 0xFFFFu)) - 131072;
-    return (s * 7094) >> 15;
-}
-
 static void set_species(bees_t *s)
 {
     const species_t *sp = &SPECIES[(s->p[P_SPECIES] * NSP) >> 7];
@@ -198,7 +191,8 @@ static void bees_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void bees_param(void *st, uint8_t id, uint8_t val)
 {
     bees_t *s = (bees_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);
@@ -223,23 +217,23 @@ static void launch(bees_t *s, const tx_event_t *e)
             for (i = 0; i < s->limit; i++) if (s->b[i].fade >= most && s->b[i].fade) { most = s->b[i].fade; b = &s->b[i]; }
             if (!b) { s->dropped++; return; }
         }
-        home = (int32_t)tx_exp2(s->dist_l2 - ((int32_t)e->vel - 100) * 1638);   /* velocity: closer */
+        home = (int32_t)tx_exp2_f(s->dist_l2 - ((int32_t)e->vel - 100) * 1638);   /* velocity: closer */
         ang = (int32_t)tx_rand(r);
-        b->px = (tx_sin_q15((uint32_t)ang + 0x40000000u) * home) >> 15;
-        b->py = (tx_sin_q15((uint32_t)ang) * home) >> 15;
-        b->speed = (int32_t)tx_exp2(s->speed_l2) * (28672 + (int32_t)(tx_rand(r) >> 19)) >> 15;   /* x 0.875 .. 1.125 */
-        b->vx = (tx_sin_q15((uint32_t)ang) * b->speed) >> 15;     /* off tangentially */
-        b->vy = -(tx_sin_q15((uint32_t)ang + 0x40000000u) * b->speed) >> 15;
+        b->px = (tx_sin_f((uint32_t)ang + 0x40000000u) * home) >> 15;
+        b->py = (tx_sin_f((uint32_t)ang) * home) >> 15;
+        b->speed = (int32_t)tx_exp2_f(s->speed_l2) * (28672 + (int32_t)(tx_rand(r) >> 19)) >> 15;   /* x 0.875 .. 1.125 */
+        b->vx = (tx_sin_f((uint32_t)ang) * b->speed) >> 15;     /* off tangentially */
+        b->vy = -(tx_sin_f((uint32_t)ang + 0x40000000u) * b->speed) >> 15;
         b->home = home; b->home0 = home; b->ex = 0; b->son = 0; b->sk = 0;
-        f_l2 = ((int32_t)e->note - 60) * 2731 + (tx_vary_tone(&s->vy) >> 3) + ((gauss_q12(r) * s->cv * 3) >> 12);   /* CV -> log2: x 1.44, Q16 */
-        b->inc0 = (uint32_t)(((uint64_t)s->f0 * 97391u * tx_exp2(f_l2 + (16 << 16))) >> 16);
+        f_l2 = ((int32_t)e->note - 60) * 2731 + (tx_vary_tone(&s->vy) >> 3) + ((tx_gauss_q12(r) * s->cv * 3) >> 12);   /* CV -> log2: x 1.44, Q16 */
+        b->inc0 = (uint32_t)(((uint64_t)s->f0 * 97391u * tx_exp2_f(f_l2 + (16 << 16))) >> 16);
         b->wob = 32768;
         b->fade = 0;
         b->alive = 1; b->em = e->emitter; b->note = e->note;
         if (!b->bz.g) { b->bz.ph = tx_rand(r); b->bz.nr = tx_rand(r) | 1u; }
         b->lg = 32767; b->land = 0;
-        b->bz.jit = (int16_t)(983 + tx_rand_below(r, 984u));   /* each stroke's period +-3 .. 6 % (wing-beat */
-        b->bz.nz = (int16_t)(((9000 + (int32_t)tx_rand_below(r, 8000u)) * SPECIES[(s->p[P_SPECIES] * NSP) >> 7].nzq) >> 7);   /* irregularity); turbulence ~-14 .. -10 dB (ours) */
+        b->bz.jit = (int16_t)(983 + tx_rand_below_f(r, 984u));   /* each stroke's period +-3 .. 6 % (wing-beat */
+        b->bz.nz = (int16_t)(((9000 + (int32_t)tx_rand_below_f(r, 8000u)) * SPECIES[(s->p[P_SPECIES] * NSP) >> 7].nzq) >> 7);   /* irregularity); turbulence ~-14 .. -10 dB (ours) */
         b->nz0 = b->bz.nz;
     }
 }
@@ -270,8 +264,8 @@ static void fly(bees_t *s, bug_t *b, int32_t *g1, int32_t *mix1)
         ay = (b->py / (rr >> 4 ? rr >> 4 : 1)) * (b->speed >> 2);
         if (!b->fade) b->fade = 1;
     }
-    ax += (gauss_q12(r) * b->speed) >> 10;                   /* wander (~ 4 x speed per s, ours) */
-    ay += (gauss_q12(r) * b->speed) >> 10;
+    ax += (tx_gauss_q12(r) * b->speed) >> 10;                   /* wander (~ 4 x speed per s, ours) */
+    ay += (tx_gauss_q12(r) * b->speed) >> 10;
     b->vx += (ax * 380) >> 16;                               /* dt = 5.8 ms: x 380 / 65536 */
     b->vy += (ay * 380) >> 16;
     v2 = (uint32_t)((b->vx >> 4) * (b->vx >> 4) + (b->vy >> 4) * (b->vy >> 4));
@@ -287,7 +281,7 @@ static void fly(bees_t *s, bug_t *b, int32_t *g1, int32_t *mix1)
     {   /* the wingbeat is no oscillator: it wanders with the insect's effort (sd ~5 %, ~1 Hz) and flutters stroke to
          * stroke (+-2 %, ~6 Hz) (ours; session 5: "a tonal oscillator", flat harmonics on the spectrogram) */
         int32_t w;
-        b->fw1 += (tx_rand_s15(r) - b->fw1) >> 7;
+        if (tx_cloud_tick(&s->cloud)) b->fw1 += (tx_rand_s15(r) - b->fw1) >> 7;   /* (DIVIDE below x1: the effort slower) */
         b->fw2 += (tx_rand_s15(r) - b->fw2) >> 4;
         w = 32768 + ((b->fw1 * 3) >> 1) + ((b->fw2 * 3) >> 4);   /* sd ~5 % (peaks ~+-10 %); fw2 ~+-2 % */
         ratio = (int32_t)(((int64_t)ratio * w) >> 15);
@@ -301,7 +295,7 @@ static void fly(bees_t *s, bug_t *b, int32_t *g1, int32_t *mix1)
     *mix1 = (cross > b->speed ? b->speed : cross) * 32767 / (b->speed > 0 ? b->speed : 1);
     if (*mix1 > 32767) *mix1 = 32767;
     /* level: 1 / r, the amplitude wander, the fly-off fade */
-    b->wob += ((32768 + ((gauss_q12(r) * 11) >> 1)) - b->wob) >> 4;   /* +-3 dB-ish slow wander */
+    b->wob += ((32768 + ((tx_gauss_q12(r) * 11) >> 1)) - b->wob) >> 4;   /* +-3 dB-ish slow wander */
     gm = (int32_t)(((int64_t)(G_REF * R_REF / (rr > R_MIN ? rr : R_MIN)) * b->wob) >> 15);
     gm = (int32_t)(((int64_t)gm * s->level) >> 15);
     gm = (gm * SPECIES[(s->p[P_SPECIES] * NSP) >> 7].lv) >> 7;   /* (the species' level: the loudness it had) */

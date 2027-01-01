@@ -435,6 +435,10 @@ typedef struct {
     uint32_t ovm;                   /* the dev view's overrides: the hosted engine's own parameters (bit = id < 32) set
                                      * directly, winning over the curves and maps until the sound changes */
     uint8_t ovv[32];                /* their values */
+    uint8_t snid[TX_SND_OVR], snv[TX_SND_OVR];   /* the sound's own values (TX_PID_SND: a landscape row's): the
+                                     * hosted engine's parameter id + 1 (0: none) and its value; a curve moved so its
+                                     * middle is the value, a map's centre (the knobs still offset it), any other
+                                     * parameter set; under the dev view's overrides, cleared when the sound changes */
     uint8_t start, hpad4;           /* start: a first press (the population starts: ACTIVITY at the fader) */
     uint16_t hrenew;                /* blocks to the next renewed key */
     uint8_t hoff, hpn, koff, hpad2; /* blocks to its release, its note; koff: TX_PID_KEYAT (a lane key's sample) */         /* keys the source holds on the hosted engine (k curves; the first is the player's) */
@@ -470,8 +474,17 @@ typedef struct {
     uint32_t ev_est;                /* rain: its events a block lately (Q8), for the thinning (EV_BLK) */
     uint32_t owe_q8;                /* rain: the drops held back by EV_HARD, carried by the next kept one (Q8) */
     uint16_t hnear;                 /* the hosted sound's nearest gain (Q12; 0: 32767) */
-    uint8_t hskip, pad_n;           /* 1: the hosted sound was switched in for this block (it renders from the next) */
+    uint8_t hskip, slow;            /* 1: the hosted sound was switched in for this block (it renders from the next);
+                                     * slow: TX_PID_RATE's slowing (tx_slow_of; 0: x1) */
     tx_clu_cfg_t cf;                /* its character at the activity now */
+    /* RATE below x1 (TX_PID_RATE): its time between events slowed. slow 0: x1, none of this runs */
+    uint32_t keep, sacc;            /* stage 1's immigrants kept (Q32), the slow pace's carry (tx_slow_tick) */
+    uint32_t tot0;                  /* the events at the start (the first one after a start keeps real time) */
+    int32_t life_a;                 /* LIFE's intensity walk now (held between its slowed steps) */
+    uint8_t tick, sfirst, fast, spad; /* tick: the slowed countdowns and walks step this block; sfirst: none yet; fast:
+                                     * RATE above x1 (16 log2 of it) */
+    int32_t afast;                  /* RATE above x1: the activity the lane's faster notes play at (their rate's), over
+                                     * ACTIVITY (Q8 knob units): the level follows it, as busy as the busiest at most */
 } src_t;
 
 /* ---- helpers */
@@ -578,7 +591,8 @@ static uint32_t pre_amount(const src_t *s, unsigned pre)
 static int32_t pre_trim(const src_t *s, unsigned pre)
 {
     const preset_t *q = &PRE[pre];
-    int32_t l = -((((q->act_oct >> 5) * (act_idx(s) - (64 << 8))) / (127 << 8)) * q->law);   /* -oct (a - 64) / 127 / 4 */
+    int32_t ai = s->afast ? clampi(act_idx(s) + s->afast, 0, 127 << 8) : act_idx(s);   /* (RATE above x1: the notes' */
+    int32_t l = -((((q->act_oct >> 5) * (ai - (64 << 8))) / (127 << 8)) * q->law);          /* own activity's level) */   /* -oct (a - 64) / 127 / 4 */
     return (int32_t)(((int64_t)q->trim * (int32_t)tx_exp2(l + (12 << 16))) >> 12);
 }
 
@@ -591,6 +605,12 @@ typedef struct { const char *name; uint8_t knob; int8_t depth; } kmap_t;   /* de
  * off, as a nameless one): no HOST_NK slots a row */
 #define KMAPS(...) (const kmap_t[]){__VA_ARGS__}, (uint8_t)(sizeof (const kmap_t[]){__VA_ARGS__} / sizeof(kmap_t))
 typedef struct { const kmap_t *k; uint8_t n; } kmap_row_t;
+/* the lists several rows share, once (KLIST: the list and its length) */
+#define KLIST(a) a, (uint8_t)(sizeof a / sizeof a[0])
+static const kmap_t KM_STREAM[] = {{"SIZE", P_SIZE, 64}, {"NEAR", P_TONE, 48}, {"EDDY", P_HARD, 48}, {"SPREAD", P_SPREAD, 64},
+                                   {"ROAR", P_EXTRA, 64}};
+static const kmap_t KM_WAVES[] = {{"HEIGHT", P_SIZE, 64}, {"BACKWASH", P_TONE, 64}, {"CHOP", P_HARD, 64},
+                                  {"FLOOR", P_SPREAD, 64}, {"PERIOD", P_EXTRA, 64}};
 static const kmap_row_t HMAP[] = {
     /* wind: the place (TYPE 1 .. 63: grass, pines, leafy trees, a moor, the coast, a ridge, autumn, a winter storm, a
      * desert), bigger obstacles lower, leafier, gustier, more gusts passing; COUNT: the keys held, 1 .. 4 (more gust
@@ -646,13 +666,13 @@ static const kmap_row_t HMAP[] = {
      {"CLUMP", P_SPACING, 64})},
     /* streams (brook, spring, waterfall): bubble size, nearer the surface (babble), eddies (GURGLE), size spread; the
      * low roar on EXTRA (its card: ROAR) */
-    {KMAPS({"SIZE", P_SIZE, 64}, {"NEAR", P_TONE, 48}, {"EDDY", P_HARD, 48}, {"SPREAD", P_SPREAD, 64}, {"ROAR", P_EXTRA, 64})},
-    {KMAPS({"SIZE", P_SIZE, 64}, {"NEAR", P_TONE, 48}, {"EDDY", P_HARD, 48}, {"SPREAD", P_SPREAD, 64}, {"ROAR", P_EXTRA, 64})},
-    {KMAPS({"SIZE", P_SIZE, 64}, {"NEAR", P_TONE, 48}, {"EDDY", P_HARD, 48}, {"SPREAD", P_SPREAD, 64}, {"ROAR", P_EXTRA, 64})},
+    {KLIST(KM_STREAM)},
+    {KLIST(KM_STREAM)},
+    {KLIST(KM_STREAM)},
     /* waves (sand, shingle): height, backwash, chop, the far surf (FLOOR; distance is PROXIMITY's); the period on
      * EXTRA (its card: PERIOD; up = longer) */
-    {KMAPS({"HEIGHT", P_SIZE, 64}, {"BACKWASH", P_TONE, 64}, {"CHOP", P_HARD, 64}, {"FLOOR", P_SPREAD, 64}, {"PERIOD", P_EXTRA, 64})},
-    {KMAPS({"HEIGHT", P_SIZE, 64}, {"BACKWASH", P_TONE, 64}, {"CHOP", P_HARD, 64}, {"FLOOR", P_SPREAD, 64}, {"PERIOD", P_EXTRA, 64})},
+    {KLIST(KM_WAVES)},
+    {KLIST(KM_WAVES)},
     /* lake lapping: what the waves meet (TYPE: a shore .. a hull), height, chop; the period on EXTRA (its card:
      * PERIOD; up = longer) */
     {KMAPS({"FACE", P_TYPE, 0}, {"HEIGHT", P_SIZE, 64}, {"CHOP", P_HARD, 64}, {"PERIOD", P_EXTRA, 64})},
@@ -1134,7 +1154,7 @@ static unsigned cic_kind(const src_t *s) { unsigned t = s->p[P_TYPE]; return t =
 static void caller_tune(src_t *s, caller_t *c)
 {
     int32_t a2, b0, a1e, sa1, sa2, sb0, qv = clampi(45 + knob(s, P_TONE) + s->m[c->member < NM ? c->member : 0].q_off, 0, 127);
-    uint32_t f = c->f, q = tx_exp2(262144 + qv * 1504);
+    uint32_t f = c->f, q = tx_exp2_f(262144 + qv * 1504);
     tx_ireso_coefs(f * 1150u / 1000u, q, &c->a1s, &a2, &b0);
     tx_ireso_coefs(f * 1400u / 1000u, q, &c->a1o, &a2, &b0);
     tx_ireso_coefs(f * 850u / 1000u, q, &a1e, &a2, &b0);
@@ -1206,13 +1226,13 @@ static void caller_start(src_t *s, unsigned mi, int steal)
     c = &v->u.c;
     tx_zero(c, sizeof *c);
     c->member = (uint8_t)mi;
-    c->f = tx_exp2(m->f_l2);
+    c->f = tx_exp2_f(m->f_l2);
     if (c->f > 16000u) c->f = 16000u;
     if (c->f < 800u) c->f = 800u;
     c->ty.zin = c->f > 7000u ? 2 : 1;                       /* (no low leak under the carrier; a high one twice) */
     caller_tune(s, c);
-    c->per_q8 = (TX_FS << 7) / tx_exp2(m->rate_l2);
-    c->next_q8 = tx_rand_below(&s->rng, 65535u) % (c->per_q8 * 2u);
+    c->per_q8 = (TX_FS << 7) / tx_exp2_f(m->rate_l2);
+    c->next_q8 = tx_rand_below_f(&s->rng, 65535u) % (c->per_q8 * 2u);
     m->voice = (uint8_t)k;
 }
 
@@ -1334,7 +1354,8 @@ static void callers_block(src_t *s, uint32_t want_q8)
         if (!on && m->calling) m->calling = 0;
         if (m->calling) {                                    /* its bouts: songs and pauses; a pause is cut short */
             unsigned dec = 1u + (m->song ? 0u : (unsigned)((sing_l * (uint32_t)kc) >> 16));   /* by the others singing */
-            if (m->bout > dec) m->bout = (uint16_t)(m->bout - dec);
+            if (!s->tick) ;                                  /* (RATE below x1: the bouts last longer) */
+            else if (m->bout > dec) m->bout = (uint16_t)(m->bout - dec);
             else {
                 m->song ^= 1u;
                 s->total += m->song;                         /* (a song begins: the stats' event) */
@@ -1430,7 +1451,7 @@ static void bird_draw(src_t *s, birdm_t *b, int near, unsigned type)
     b->f_off = tx_bird_size(type, knob(s, P_SIZE)) + (int32_t)(((int64_t)gauss(s) * sp) >> 12) + s->life_s / 4;
     b->r_l2 = near ? dist_l2(s) : tx_place_draw(&s->rng, dist_l2(s), depth_l2(s));
     b->seed = tx_rand(&s->rng);
-    b->songs = (uint8_t)(2u + tx_rand_below(&s->rng, 3u));
+    b->songs = (uint8_t)(2u + tx_rand_below_f(&s->rng, 3u));
     b->voice = 0xFF; b->near = (uint8_t)near;
 }
 
@@ -1487,14 +1508,14 @@ static void birds_block(src_t *s, unsigned n)
         if (b->near) b->r_l2 = dist_l2(s) + tx_bird_near(type, a);   /* the key's bird: near only as the place fills */
         if (b->active && b->voice < NV && s->v[b->voice].kind == V_BIRD && (i >= want || s->run < 4096))
             tx_bird_stop(&s->v[b->voice].u.bv);              /* leaving: it ends the phrase it is singing */
-        if (b->voice < NV && s->v[b->voice].kind == V_BIRD && a < (32 << 8)) {   /* singing rarely: a phrase or */
-            uint32_t lim = 66150u << ((unsigned)(a >> 8) >> 3);   /* two (1.5 s at ACTIVITY 0, x 2 every 8) */
-            b->sung += n;
-            if (b->sung > lim) tx_bird_stop(&s->v[b->voice].u.bv);
+        if (b->voice < NV && s->v[b->voice].kind == V_BIRD && (a < (32 << 8) || s->slow)) {   /* singing rarely: a */
+            uint32_t lim = 66150u << ((unsigned)(a >> 8) >> 3);   /* phrase or two (1.5 s at ACTIVITY 0, x 2 every 8) */
+            b->sung += n;                                    /* (RATE below x1: the song's length, its rest after) */
+            if (a < (32 << 8) && b->sung > lim) tx_bird_stop(&s->v[b->voice].u.bv);
         }
         if (!b->active || b->voice != 0xFF) continue;
         if (i >= want || s->run < 4096) { b->active = 0; continue; }   /* (a bird leaves after its song) */
-        if (b->wait > n) { b->wait -= n; continue; }
+        if (b->wait > n) { if (s->tick) b->wait -= n; continue; }   /* (RATE below x1: the pauses longer) */
         for (j = 0; j < NB; j++)                             /* a neighbour in its band sings: it waits its turn */
             if (j != i && s->bm[j].active && s->bm[j].voice != 0xFF && tx_bird_yield(type, b->gain, b->r_l2, s->bm[j].gain, s->bm[j].r_l2)) break;
         if ((singing < allowed || b->near) && j >= NB) {     /* (the bird close by is not held back by far ones) */
@@ -1507,7 +1528,7 @@ static void birds_block(src_t *s, unsigned n)
                                                     * answer as a busier flock would: the colony's call rate) */
                 for (j = 0; j < NB; j++) idle += j != i && s->bm[j].active && s->bm[j].voice == 0xFF;
                 for (j = 0; j < NB; j++)                     /* the others may answer */
-                    if (j != i && s->bm[j].active && s->bm[j].voice == 0xFF) s->bm[j].wait = tx_bird_answer(&s->rng, type, ex, s->bm[j].wait, idle);
+                    if (j != i && s->bm[j].active && s->bm[j].voice == 0xFF && !(s->slow && s->bm[j].sung)) s->bm[j].wait = tx_bird_answer(&s->rng, type, ex, s->bm[j].wait, idle);
                 continue;
             }
         }
@@ -1617,6 +1638,19 @@ static int32_t kmap_off(const src_t *s, unsigned j)
 }
 
 #define OVR(s, id) ((id) >= 0 && (id) < 32 && ((s)->ovm >> (id) & 1u))   /* (a dev-view override holds it) */
+static int snd_val(const src_t *s, int id)                /* the sound's own value for parameter id, -1: none */
+{
+    unsigned j;
+    for (j = 0; j < TX_SND_OVR; j++) if (s->snid[j] && s->snid[j] - 1 == id) return s->snv[j];
+    return -1;
+}
+static int host_mapped(const src_t *s, int id)            /* a curve, a map, COUNT or FIELD sets parameter id */
+{
+    unsigned i;
+    for (i = 0; i < HOST_NC; i++) if (s->hid[i] == id) return 1;
+    for (i = 0; i < HOST_NK; i++) if (s->kid[i] == id) return 1;
+    return s->hcid == id || s->hfid == id;
+}
 static void host_apply(src_t *s, int force)               /* the curves at the intensity now (only changed values sent) */
 {
     unsigned i;
@@ -1643,7 +1677,7 @@ static void host_apply(src_t *s, int force)               /* the curves at the i
         }
         while (s->hkeys > want && s->hkeys > 1) { s->hkeys--; s->hst->key(s->host, (uint8_t)(s->hbase + HOST_KEYS[s->hkeys]), 0, 0); }
         if (!want) s->hkeys = 0;
-        if ((s->hd->k0 & 1u) && s->hkeys && !s->hrenew--) {                      /* renew one key: a singer leaves, a new one comes */
+        if ((s->hd->k0 & 1u) && s->hkeys && s->tick && !s->hrenew--) {                      /* renew one key: a singer leaves, a new one comes */
             unsigned k = tx_rand_below(&s->rng, s->hkeys);   /* (any of them: no round) */
             uint8_t nt = (uint8_t)(k ? s->hbase + HOST_KEYS[k] : s->note);
             s->hst->key(s->host, nt, 0, 0);
@@ -1665,19 +1699,26 @@ static void host_apply(src_t *s, int force)               /* the curves at the i
             else if (over > 0 || s->hd->e64 || !s->hd->k127) v += over * s->hd->k64 / 21;
         }
         for (j = 0; j < HOST_NK; j++) if (s->kcur[j] == (int8_t)i) v += kmap_off(s, j);
+        if (s->snid[0]) { int o = snd_val(s, s->hid[i]); if (o >= 0) v += o - s->hd->c[i].v64; }   /* (the sound's: the
+                                                             * curve moved, its middle at the value) */
         v = clampi(v, 0, 127);
         if ((force || v != s->hval[i]) && !OVR(s, s->hid[i])) { s->hval[i] = (uint8_t)v; s->hst->param(s->host, (uint8_t)s->hid[i], (uint8_t)v); }
     }
     for (i = 0; i < HOST_NK; i++) {                          /* the character maps on the engine's other parameters */
         const kmap_t *k;
-        int32_t v;
+        int32_t v, o;
         if (s->kid[i] < 0 || s->kcur[i] >= 0) continue;
         k = &HMAP[s->hd - HOST].k[i];                       /* (kid >= 0: i < n) */
+        o = s->snid[0] ? snd_val(s, s->kid[i]) : -1;         /* (the sound's own centre) */
         if (k->knob == P_TYPE)                               /* the kind: over TYPE's range for it (0: the own) */
-            v = s->p[P_TYPE] >= s->tlo && (s->tlo || s->p[P_TYPE])
+            v = o >= 0 ? o : s->p[P_TYPE] >= s->tlo && (s->tlo || s->p[P_TYPE])
                 ? clampi(((int32_t)(s->p[P_TYPE] - s->tlo) * 127) / s->tspan, 0, 127) : s->kdef[i];
-        else v = clampi((int32_t)s->kdef[i] + kmap_off(s, i), 0, 127);
+        else v = clampi((o >= 0 ? o : (int32_t)s->kdef[i]) + kmap_off(s, i), 0, 127);
         if ((force || v != s->kval[i]) && !OVR(s, s->kid[i])) { s->kval[i] = (uint8_t)v; s->hst->param(s->host, (uint8_t)s->kid[i], (uint8_t)v); }
+    }
+    for (i = 0; force && i < TX_SND_OVR; i++) {              /* the sound's own values on the other parameters */
+        int id = s->snid[i] - 1;
+        if (id >= 0 && !OVR(s, id) && !host_mapped(s, id)) s->hst->param(s->host, (uint8_t)id, s->snv[i]);
     }
 }
 
@@ -1711,7 +1752,7 @@ static const host_t *host_for(const src_t *s, unsigned pre, const fam_t **fm, un
  * soon, never with a bout at once). */
 static uint32_t gate_draw(src_t *s, uint32_t mean)
 {
-    uint32_t b = (uint32_t)(((uint64_t)mean * ((tx_neglog2_q12(tx_rand(&s->rng)) * 2839u) >> 12)) >> 12);
+    uint32_t b = (uint32_t)(((uint64_t)mean * ((tx_neglog2_f(tx_rand(&s->rng)) * 2839u) >> 12)) >> 12);
     return b < 20u ? 20u : b > 65535u ? 65535u : b;
 }
 static void host_gate(src_t *s)
@@ -1728,7 +1769,7 @@ static void host_gate(src_t *s)
         if (!s->hgate && s->hgt > c) s->hgt = (uint16_t)c;
         return;
     }
-    if (s->hgt) { s->hgt--; return; }
+    if (s->hgt) { s->hgt = (uint16_t)(s->hgt - s->tick); return; }
     s->hgate = (uint8_t)!s->hgate;
     s->hgt = (uint16_t)gate_draw(s, s->hgate ? GATE_ON : (GATE_ON * (4096u - p)) / p);
 }
@@ -1785,6 +1826,7 @@ static void host_switch(src_t *s, unsigned pre)
             for (c = 0; c < HOST_NC && s->kid[i] >= 0; c++) if (s->hid[c] == s->kid[i]) s->kcur[i] = (int8_t)c;
         }
         if (s->lvl_v) ne->param(s->host, TX_PID_LEVEL, s->lvl_v);
+        if (s->slow && (!hd->e64 || !hd->oneshot)) ne->param(s->host, TX_PID_RATE, (uint8_t)(128u - s->slow));
         {   /* (the lane's PARTICLES, or the engine's own: at most its cap) */
             unsigned pp = host_heroes(hd, s->part_v ? s->part_v : ne->particles_def);
             if (s->part_v || pp != ne->particles_def) ne->param(s->host, TX_PID_PARTICLES, (uint8_t)pp);
@@ -1833,6 +1875,7 @@ static void host_switch(src_t *s, unsigned pre)
                     s->wval[i] = 0xFF;
                 }
                 if (s->lvl_v) we->param(ws, TX_PID_LEVEL, s->lvl_v);
+                if (s->slow) we->param(ws, TX_PID_RATE, (uint8_t)(128u - s->slow));
                 we->param(ws, TX_PID_PARTICLES, (uint8_t)(s->part_v && s->part_v < WATER_HEROES ? s->part_v : WATER_HEROES));
             }
         }
@@ -1855,7 +1898,11 @@ static void life_block(src_t *s)
 {
     int32_t tau = 482152 + (int32_t)s->p[P_TIME] * 4258;       /* log2 blocks: 1 s (172) .. 300 s (51680) */
     int32_t depth = (int32_t)s->p[P_LIFE];
-    int32_t a = tx_life_step(&s->la, tau), sz = tx_life_step(&s->ls, tau), dd = tx_life_step(&s->ld, tau + 65536);
+    int32_t a, sz, dd;
+    if (s->tick) {                                           /* (RATE below x1: the walks step less often) */
+        a = tx_life_step(&s->la, tau); sz = tx_life_step(&s->ls, tau); dd = tx_life_step(&s->ld, tau + 65536);
+        s->life_a = a;
+    } else { a = s->life_a; sz = 0; dd = 0; }
     if (s->start) { s->start = 0; s->u_glide = (int32_t)s->p[P_INTENS] << 8; }   /* (starting: where the fader is) */
     s->u_glide += ((int32_t)s->p[P_INTENS] * 256 - s->u_glide) >> 6;   /* a fader move glides in (~1 s to 95 %: the mean
                                                              * rate thickens or thins, as weather does, never a step) */
@@ -1873,6 +1920,7 @@ static void life_block(src_t *s)
             s->i_eff = tx_lin_knob(l, clampi(s->u_glide + w, 0, 127 << 8));   /* around a mean on the line) */
         }
     }
+    if (!s->tick) return;
     s->life_s = (sz * depth) >> 8;                           /* +-0.25 octave at LIFE 127 */
     s->life_d = (dd * depth) >> 6;                           /* +-1 octave of distance */
     s->gust = tx_life_step(&s->lw, 482152 + (2 << 16));      /* gusts: a walk of ~4 s (T, T / 4, T / 16) */
@@ -1940,7 +1988,7 @@ TX_AUDIO_CODE static void hosted_out(src_t *s, const tx_engine_t *e, void *st, i
 TX_AUDIO_CODE static void host_render(src_t *s, int32_t *mix, unsigned n)
 {
     tx_stats_t st;
-    int32_t gdb, x = s->i_eff, a = s->hd->g0, b = s->hd->g64;
+    int32_t gdb, x = s->afast ? clampi(s->i_eff + s->afast, 0, 127 << 8) : s->i_eff, a = s->hd->g0, b = s->hd->g64;
     life_block(s);
     if (s->hskip) {                                          /* the block the sound was switched in: its state set up */
         unsigned j;                                          /* there (the clear, init, curves), its first render from */
@@ -2020,7 +2068,7 @@ static void src_init(void *st, uint32_t seed)
     else for (i = 0; i < NM; i++) s->m[i].voice = 0xFF;
     tx_mallet_mix(&s->mallet, 0);
     s->mallet.lm -= 217706;
-    s->pm = 0xFFFFFFFFu - tx_exp2((32 << 16) - ((RANGE_L2 * 2048) >> 12) * 16);
+    s->pm = 0xFFFFFFFFu - tx_exp2_f((32 << 16) - ((RANGE_L2 * 2048) >> 12) * 16);
     s->level = tx_level_q15(100);
     s->note = 60; s->vel = 100;
     s->quiet = 1;
@@ -2060,7 +2108,7 @@ static void host_act(src_t *s)
 static void src_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 {
     src_t *s = (src_t *)st;
-    if (on && vel && !s->held) { s->start = 1; s->clu.next_q8 = 0xFFFFFFFFu; s->ni = 0; }   /* a first press: a new
+    if (on && vel && !s->held) { s->start = 1; s->clu.next_q8 = 0xFFFFFFFFu; s->ni = 0; s->clu.seen = 0; s->sfirst = 1; s->tot0 = s->total; }   /* a first press: a new
                                                              * population (drawn afresh: never the last one's) starts
                                                              * at the fader's ACTIVITY, its first event after a gap of its
                                                              * own (stage 1 draws it), never at once */
@@ -2071,7 +2119,7 @@ static void src_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
         }
         if (s->hd && s->hd->k127 && s->hon && s->hkeys) {    /* keys are individuals (COUNT holds them): another */
             if (on && vel) {                                 /* press is one of them acting afresh (a log thrown on, */
-                unsigned k = tx_rand_below(&s->rng, s->hkeys);   /* a singer starting again), never a new key: the */
+                unsigned k = tx_rand_below_f(&s->rng, s->hkeys);   /* a singer starting again), never a new key: the */
                 uint8_t nt = (uint8_t)(k ? s->hbase + HOST_KEYS[k] : s->note);   /* engine's keys stay theirs */
                 s->held++; s->quiet = 0;                     /* (at its own velocity: the lane's, not the note's) */
                 s->hst->key(s->host, nt, 0, 0);
@@ -2124,16 +2172,17 @@ static void src_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
          * cut), a cicada in its pause begins its song (one singing sings on), a drop or a stone falls (indiv_act) */
         if (s->held > 1 && PRE[pre].kind == 4) {
             unsigned q, c = 0, pick;
-            for (q = 0; q < NB; q++) c += s->bm[q].active && s->bm[q].voice == 0xFF;
+            for (q = 0; q < NB; q++) c += s->bm[q].active && s->bm[q].voice == 0xFF && !(s->slow && s->bm[q].sung);
             if (c) {
-                pick = tx_rand_below(&s->rng, c);
-                for (q = 0; q < NB; q++) if (s->bm[q].active && s->bm[q].voice == 0xFF && !pick--) { s->bm[q].wait = s->koff; break; }   /* (at the press's sample) */
+                pick = tx_rand_below_f(&s->rng, c);
+                for (q = 0; q < NB; q++) if (s->bm[q].active && s->bm[q].voice == 0xFF && !(s->slow && s->bm[q].sung) && !pick--) { s->bm[q].wait = s->koff; break; }   /* (at the press's sample;
+                                                             * RATE below x1: a bird resting after its song sleeps on) */
             }
         } else if (s->held > 1 && PRE[pre].kind == 1) {
             unsigned q, c = 0, pick;
             for (q = 0; q < NM; q++) c += s->m[q].calling && !s->m[q].song;
             if (c) {
-                pick = tx_rand_below(&s->rng, c);
+                pick = tx_rand_below_f(&s->rng, c);
                 for (q = 0; q < NM; q++) if (s->m[q].calling && !s->m[q].song && !pick--) { s->m[q].bout = 1; break; }
             }
         } else if (s->held > 1) indiv_act(s);
@@ -2176,10 +2225,39 @@ static void keep_loudest(src_t *s, unsigned lim)
     }
 }
 
+/* a sound's own value (TX_PID_SND): kept (TX_SND_OVR at most, the last one replaced) and set at once, the dev view's
+ * override over it; a parameter of the curves or maps is sent at the next block's (changed: hval / kval forgotten) */
+static void snd_set(src_t *s, unsigned id, unsigned val)
+{
+    unsigned j, k = TX_SND_OVR - 1u;
+    if (!s->hst || !s->hd || id >= s->hst->n_params) return;
+    if (val > s->hst->params[id].max) val = s->hst->params[id].max;
+    for (j = TX_SND_OVR; j-- > 0;) if (!s->snid[j]) k = j;   /* (a free one, or its own) */
+    for (j = 0; j < TX_SND_OVR; j++) if (s->snid[j] == id + 1u) k = j;
+    s->snid[k] = (uint8_t)(id + 1u); s->snv[k] = (uint8_t)val;
+    for (j = 0; j < HOST_NC; j++) if (s->hid[j] == (int)id) s->hval[j] = 0xFF;
+    for (j = 0; j < HOST_NK; j++) if (s->kid[j] == (int)id) s->kval[j] = 0xFF;
+    if (!OVR(s, (int)id) && !host_mapped(s, (int)id)) s->hst->param(s->host, (uint8_t)id, (uint8_t)val);
+}
+
 static void src_param(void *st, uint8_t id, uint8_t val)
 {
     src_t *s = (src_t *)st;
     if (id == TX_PID_KEYAT) { s->koff = val; return; }     /* (the next key's sample: kept to the block's end) */
+    if (id == TX_PID_RATE) {                                 /* (RATE: its own clocks, and its hosted engines') */
+        s->slow = tx_slow_of(val); s->keep = s->slow ? tx_slow_keep(s->slow) : 0u;
+        tx_vary_rate(&s->vy, val);                           /* (its own drift slower too) */
+        s->fast = (uint8_t)(val > 128u ? val - 128u : 0u);
+        if (!s->fast) s->afast = 0;
+        if (s->hst && (!s->hd->e64 || !s->hd->oneshot)) s->hst->param(s->host, id, val);   /* (a held engine's stream
+                                                             * thins; an event engine's presses are slowed here, a
+                                                             * one-shot's press whole; a press held to the next one
+                                                             * (wood) thins its stream too, else a press D times longer
+                                                             * streams D times more) */
+        if (s->wst) s->wst->param((uint8_t *)s->host + WATER_OFF, id, val);
+        return;
+    }
+    if (id >= TX_PID_SND) { snd_set(s, id - TX_PID_SND, val); return; }
     if (s->hst && id == TX_PID_LEVEL) s->hst->param(s->host, id, val);
     if (s->hst && id == TX_PID_PARTICLES) {                  /* (the governor's: at most the engine's cap) */
         s->hpart = (uint8_t)host_heroes(s->hd, val);
@@ -2201,8 +2279,11 @@ static void src_param(void *st, uint8_t id, uint8_t val)
         s->level = tx_level_q15(val > 127u ? 127u : val);
     else if (id < NP) {
         s->p[id] = (uint8_t)(val > PARAMS[id].max ? PARAMS[id].max : val);
-        if (id == P_PRESET || id == P_TYPE) {               /* (set up anew: the dev view's overrides go) */
+        if (id == P_PRESET || id == P_TYPE) {               /* (set up anew: the dev view's overrides go, and the
+                                                             * sound's own values) */
             s->ovm = 0;
+            if (s->snid[0]) s->hcur = 0;                     /* (a sound with its own values: its engine afresh) */
+            tx_zero(s->snid, sizeof s->snid);
             host_switch(s, s->p[P_PRESET]);
         }
         if (id == P_HARD) {                                  /* stones: stone on stone .. soft ground above 64 */
@@ -2221,6 +2302,21 @@ static int voice_live(const voice_t *v)
     return 0;
 }
 
+/* RATE above x1: the generator's notes come faster (tx_core_gen: never past its top, 20 /s), so busier; the level follows
+ * the activity that plays them at that rate (its rate law: 0.12 + 19.9 (a / 127)^2.5 /s), as the busiest at most */
+static void fast_level(src_t *s)
+{
+    int32_t a0 = (int32_t)s->p[P_INTENS] << 8, lo = a0, hi = 127 << 8, i;
+    uint32_t lam = 31u + ((5089u * tx_lin_frac(a0)) >> 16);
+    uint32_t want = (uint32_t)(((uint64_t)lam * tx_exp2(((int32_t)s->fast << 12) + (16 << 16))) >> 16);
+    if (want > 5120u) want = 5120u;
+    for (i = 0; i < 15 && hi - lo > 1; i++) {               /* (the rate law is rising: halve the range) */
+        int32_t m = (lo + hi) / 2;
+        if (31u + ((5089u * tx_lin_frac(m)) >> 16) < want) lo = m; else hi = m;
+    }
+    s->afast = hi - a0;
+}
+
 TX_AUDIO_CODE static void src_render(void *st, int32_t *mix, unsigned n)
 {
     src_t *s = (src_t *)st;
@@ -2229,6 +2325,12 @@ TX_AUDIO_CODE static void src_render(void *st, int32_t *mix, unsigned n)
     int32_t w = morph(s), any = 0;
     if (n > TX_BLOCK) n = TX_BLOCK;
     if (s->quiet && !s->held) { s->koff = 0; return; }
+    if (s->slow) {                                           /* RATE below x1: this block's slowed pace (the first */
+        if (s->sfirst && (s->total != s->tot0 || s->clu.seen || s->hgate == 1u)) s->sfirst = 0;   /* event: real time) */
+        s->tick = (uint8_t)(tx_slow_tick(&s->sacc, s->keep) | s->sfirst);
+        s->clu.keep = s->keep;
+    } else { s->tick = 1; s->clu.keep = 0; }
+    if (s->fast) fast_level(s);
     if (s->hst) { host_render(s, mix, n); s->koff = 0; return; }   /* (a lane key's sample: this block's only) */
     s->koff = 0;
     /* (buf and ck are cleared after each block, not here: a key's press may already have put its click in them) */
@@ -2341,7 +2443,25 @@ TX_AUDIO_CODE static void src_render(void *st, int32_t *mix, unsigned n)
             if (!tx_bird_render(&v->u.bv, s->buf, n)) {      /* the song is over: the bird rests */
                 tx_declick_add(&s->dc, v->u.bv.last);
                 v->kind = V_NONE;
-                if (b->voice == i) { b->voice = 0xFF; b->wait = bird_pause(s, (unsigned)PRE[s->p[P_PRESET]].act_lo); }
+                if (b->voice == i) {
+                    b->voice = 0xFF; b->wait = bird_pause(s, (unsigned)PRE[s->p[P_PRESET]].act_lo);
+                    if (s->slow) {                           /* (RATE below x1: the flock rests about D - 1 songs'
+                                                             * length (0 .. 2 x, at random: no beat), slowed as the
+                                                             * pauses: a busy flock's songs D times rarer, not only
+                                                             * its pauses; a press or an answer does not wake a
+                                                             * resting bird) */
+                        uint32_t l = b->sung - (((b->sung >> 8) * (s->keep >> 16)) >> 8);   /* (the song's
+                                                             * length less its D-th: slowed D times, D - 1 songs) */
+                        uint32_t rest = ((l >> 8) * (tx_rand(&s->rng) >> 16)) >> 7;
+                        unsigned q;
+                        b->wait += rest;
+                        for (q = 0; q < NB; q++)
+                            if (s->bm[q].active && s->bm[q].voice == 0xFF) {
+                                if (s->bm[q].wait < rest) s->bm[q].wait = rest;
+                                if (!s->bm[q].sung) s->bm[q].sung = 1;
+                            }
+                    }
+                }
             }
             v->last = v->u.bv.last;
         } else if (v->kind == V_CALLER) {
@@ -2463,7 +2583,7 @@ int tx_source_host_value(const void *st, unsigned id)    /* the value now: the o
     for (i = 0; i < HOST_NK; i++) if (s->kid[i] == (int)id && s->kval[i] != 0xFF) return s->kval[i];
     if (s->hcid == (int)id) return s->hcnt;
     if (s->hfid == (int)id) return s->hfld;
-    return -1;                                               /* (never sent: the engine's own default) */
+    return snd_val(s, (int)id);                              /* (the sound's own, else never sent: the engine's default) */
 }
 int tx_source_host_over(const void *st, unsigned id)    /* 1: the dev view holds it */
 {

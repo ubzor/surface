@@ -122,11 +122,6 @@ static uint32_t isqrt32(uint32_t x)                          /* floor(sqrt(x)), 
     return r;
 }
 
-static int32_t log2_q16(uint32_t x)                         /* log2(x) in Q16, x >= 1 */
-{
-    return (32 << 16) - (int32_t)(tx_neglog2_q12(x) << 4);
-}
-
 static void set_param(drip_t *s, unsigned id, unsigned v)
 {
     if (id >= NP) return;
@@ -135,27 +130,27 @@ static void set_param(drip_t *s, unsigned id, unsigned v)
     switch (id) {
     case P_SIZE: s->size_l2 = -131072 + (int32_t)(v * 300480u / 127u); break;   /* log2(0.25 mm) + v log2(24) */
     case P_SCATTER: s->scatter_q16 = (int32_t)(v * 516u); break;              /* 0 .. 1 octave */
-    case P_RATE: tx_cloud_rate(&s->cloud, tx_knob_exp(v, 26u, 500695)); break;  /* 0.1 * 2^(7.64 v / 127) /s, Q8 */
+    case P_RATE: tx_cloud_rate(&s->cloud, tx_knob_exp_f(v, 26u, 500695)); break;  /* 0.1 * 2^(7.64 v / 127) /s, Q8 */
     case P_CLUMP: tx_cloud_clump(&s->cloud, v * 2u); break;
     case P_DEPTH: s->rise_p16 = 65535u - v * 516u; break;
     case P_HEIGHT: {
-        uint32_t h = tx_knob_exp(v, 655u, 539301);           /* m Q16: 0.01 * 2^(8.23 v / 127) = 1 cm .. 3 m */
+        uint32_t h = tx_knob_exp_f(v, 655u, 539301);           /* m Q16: 0.01 * 2^(8.23 v / 127) = 1 cm .. 3 m */
         uint32_t x = (uint32_t)(((uint64_t)h * 23789u) >> 16); /* 2 g h / V_T^2 / ln 2, Q16 */
-        uint32_t e = x >= (16u << 16) ? 0u : tx_exp2((16 << 16) - (int32_t)x);   /* exp(-2gh/V_T^2), Q16 */
+        uint32_t e = x >= (16u << 16) ? 0u : tx_exp2_f((16 << 16) - (int32_t)x);   /* exp(-2gh/V_T^2), Q16 */
         s->u_q8 = (2260u * isqrt32((65536u - e) << 16)) >> 16;                     /* 8.83 m/s Q8 x sqrt, Q16 */
         if (s->u_q8 < 8u) s->u_q8 = 8u;
         break;
     }
-    case P_DRIBBLE: s->dr_rate = v ? tx_knob_exp(v, 1024u, 560000) : 0u; break;   /* 4 x 2^(8.55 v / 127) /s: 4 .. 1500, Q8 */
+    case P_DRIBBLE: s->dr_rate = v ? tx_knob_exp_f(v, 1024u, 560000) : 0u; break;   /* 4 x 2^(8.55 v / 127) /s: 4 .. 1500, Q8 */
     case P_CAVE:
         if (v) {   /* T60 = 0.4 s x 2^(3.32 v / 127); a line of L samples (22.05 kHz) loses 60 dB x L / (T60 fs) */
-            uint32_t t60 = tx_knob_exp(v, 410u, 217900);     /* ms: 400 .. 4000 (2^3.32: v x 1716 Q16) */
+            uint32_t t60 = tx_knob_exp_f(v, 410u, 217900);     /* ms: 400 .. 4000 (2^3.32: v x 1716 Q16) */
             unsigned i;
             for (i = 0; i < CV_N; i++) {
                 /* log2 g = -9.966 L / (T60 fs), Q16 (653100 = 9.966 x 65536; L / 22.05 kHz in ms; L with its
                  * allpass's mean delay) */
                 int32_t l2 = -(int32_t)((653100u * (CV_LEN[i] + AP_LEN[i]) / 22u) / t60);
-                s->cv_g[i] = (int32_t)tx_exp2(l2 + (15 << 16));
+                s->cv_g[i] = (int32_t)tx_exp2_f(l2 + (15 << 16));
             }
             s->cv_hold = t60 * 88u;                          /* 2 T60 in samples (44.1 per ms) */
         }
@@ -197,7 +192,8 @@ static void drip_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void drip_param(void *st, uint8_t id, uint8_t val)
 {
     drip_t *s = (drip_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         uint32_t cut = tx_pool_set_limit(&s->pool, val), i;
         for (i = 0; i < TX_POOL_MAX; i++)
@@ -232,7 +228,7 @@ static void drop(drip_t *s, const tx_event_t *e)
 {
     tx_rng_t *r = &s->cloud.rng;
     uint32_t u = (s->u_q8 * e->vel) / 100u, p_bub, wait, dur;
-    int32_t lu = log2_q16(u) - log2_q16(U_REF_Q8);           /* log2(U / U_ref), Q16 */
+    int32_t lu = tx_log2_q16(u) - tx_log2_q16(U_REF_Q8);           /* log2(U / U_ref), Q16 */
     int32_t a_l2, rel, amp, cl;
     if (u < 4u) u = 4u;
     /* impact: level ~ U^2, length ~ 0.3 D / U (D = 4 mm): 52.9 / U samples */
@@ -260,7 +256,7 @@ static void drop(drip_t *s, const tx_event_t *e)
     amp = AMP_L2 + rel + (lu > (5 << 15) ? (5 << 15) : lu < -(6 << 16) ? -(6 << 16) : lu);
     /* crater collapse delay: 25 ms (1102 samples) x (1.4 / U)^1.75, +-25 %, 4 .. 45 ms */
     {
-        int32_t l = 662300 + (7 * (log2_q16(358u) - log2_q16(u))) / 4;   /* log2(1102.5) = 10.106 Q16 */
+        int32_t l = 662300 + (7 * (tx_log2_q16(358u) - tx_log2_q16(u))) / 4;   /* log2(1102.5) = 10.106 Q16 */
         wait = tx_exp2(l);
         wait = wait > 4096u ? 4096u : wait;                  /* beyond, the clamp below gives 1984 anyway (no overflow) */
         wait = wait +(uint32_t)(((int32_t)wait * (tx_rand_s15(r) / 4)) >> 15);
@@ -372,11 +368,12 @@ static void dribble(drip_t *s, unsigned n)
     for (i = 0; i < s->pk_n; i++) tx_gr_add(&s->gr, r, s->pk_o[i], s->pk_f[i], s->pk_a[i]);   /* (last block's late ones) */
     s->pk_n = 0;
     if (!s->dr_rate || !tx_cloud_held(&s->cloud)) return;
-    s->dr_w += (int32_t)(((int64_t)tx_rand_s15(r) * (WALK * (int32_t)s->p[P_CLUMP])) >> 15) - s->dr_w / 172;
-    mu = (uint32_t)(((uint64_t)s->dr_rate * tx_exp2(s->dr_w + (16 << 16))) >> 16) * n / 44100u;   /* this block, Q8 */
+    if (tx_cloud_tick(&s->cloud)) s->dr_w += (int32_t)(((int64_t)tx_rand_s15(r) * (WALK * (int32_t)s->p[P_CLUMP])) >> 15) - s->dr_w / 172;
+    mu = tx_cloud_thin(&s->cloud, (uint32_t)(((uint64_t)s->dr_rate * tx_exp2(s->dr_w + (16 << 16))) >> 16) * n) / 44100u;   /* this
+                                                              * block, Q8 (thinned: DIVIDE below x1) */
     if (!mu) return;
     mean = 65536u / mu;
-    lu = log2_q16(s->u_q8 < 8u ? 8u : s->u_q8) - log2_q16(U_REF_Q8);
+    lu = tx_log2_q16(s->u_q8 < 8u ? 8u : s->u_q8) - tx_log2_q16(U_REF_Q8);
     for (k = 0, acc = dr_exp(r, mean); acc < 256u && k < 64u; k++, acc += dr_exp(r, mean)) {
         uint32_t u = tx_rand(r) >> 16, u3 = ((u * u) >> 16) * u >> 16, off = tx_rand_below(r, n);
         int32_t l2 = DR_L2 + (int32_t)(((int64_t)u3 * DR_SPAN) >> 16) + 2 * lu, a;

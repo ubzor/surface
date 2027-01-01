@@ -114,7 +114,7 @@ static void set_param(min_t *s, unsigned id, unsigned v)
     switch (id) {
     case P_MINERAL: case P_HUMID: set_q(s); break;
     case P_SIZE: s->size_l2 = -131072 - (int32_t)(v * 1880u); break;   /* log2(0.25 m) - v log2(12.5) / 127, Q16 */
-    case P_HOLD: s->s0_q8 = tx_knob_exp(v, 256u, 414000); break;   /* 1 .. 80 /s (6.3 oct), Q8 */
+    case P_HOLD: s->s0_q8 = tx_knob_exp_f(v, 256u, 414000); break;   /* 1 .. 80 /s (6.3 oct), Q8 */
     default: break;
     }
 }
@@ -147,7 +147,8 @@ static void min_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void min_param(void *st, uint8_t id, uint8_t val)
 {
     min_t *s = (min_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i, k;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);

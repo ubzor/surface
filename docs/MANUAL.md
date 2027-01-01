@@ -38,7 +38,7 @@ an electric piano for the same keyboard by the same author.
    [MOD MATRIX](#mod-matrix), [GROOVE](#groove-and-groove-lanes), [TEMPO](#tempo), [SCALE](#scale),
    [MIDI CLOCK](#midi-clock), [MIDI IN](#midi-in), [BINAURAL](#binaural) (the OUTPUT page), [DISPLAY](#display), [the sound browser](#the-sound-browser-sounds),
    [the presets list](#the-presets-list-presets), [the save mode](#the-save-mode)
-5. [The sounds](#5-the-sounds): [all 112 at a glance](#all-112-sounds-at-a-glance), then each family and its engines
+5. [The sounds](#5-the-sounds): [all 130 at a glance](#all-130-sounds-at-a-glance), then each family and its engines
 6. [Presets, landscapes and scenes](#6-presets-landscapes-and-scenes): [RANDOM](#random)
 7. [The effects](#7-the-effects)
 8. [LFO: LFOs, envelopes, followers and the matrix](#8-lfo-lfos-envelopes-followers-and-the-matrix)
@@ -57,7 +57,7 @@ Every feature in a line or two. Each one links to its full description.
 | --- | --- |
 | **Landscapes** | Fourteen places to start from: Signals, Electric, Machinery, Steam, Water, Stones & sand, Ice & glass, Fire, Wood, Wind, Storm, Insects, Songbirds and Wild birds. Pick one and its sounds come onto the lanes, ready to play. [More](#6-presets-landscapes-and-scenes) |
 | **Four lanes** | Four sounds at once, any sound on any lane (the same one on two lanes too). Each lane has HOW MANY, HOW ACTIVE, a volume, a pan and a mute. [More](#2-the-idea-landscapes-lanes-and-clouds) |
-| **112 sounds in 14 families** | Rain, brooks, waves, drips, stones, gravel, sand, minerals, ice, glass, fire, sparks, wood, wind, chimes, thunder, insects, twenty birds and nine artificial sounds (from boiling water to a steam vent). Every one computed live, each with its own controls. [More](#5-the-sounds) |
+| **130 sounds in 14 families** | Rain, brooks, waves, drips, stones, gravel, sand, minerals, ice, glass, fire, sparks, wood, wind, chimes, thunder, insects, twenty birds and nine artificial sounds (from boiling water to a steam vent). Every one computed live, each with its own controls. [More](#5-the-sounds) |
 | **HOW MANY and HOW ACTIVE** | Two rows of white keys: how many sources play (off, 1, 2, 4, 10, 19 or 32) and how often they sound (rare to busy). [More](#your-first-sound) |
 | **Mute** | Hold a lane's black key: the lane goes silent but keeps playing, so it comes back at once. Tap the last black key (F#5) to mute every lane at once. [More](#the-keys) |
 | **The sound browser** | SEQ lists every sound by family. Turn to one and you hear it on the lane before you keep it. [More](#the-sound-browser-sounds) |
@@ -217,8 +217,8 @@ in the order the sound goes through them, then movement, then timing and the set
 **Reading the screen.** The top line (the header) names what plays: on the home page the preset's family and its name
 (a `*` after the name means you changed something since it loaded; with no preset loaded, LANDSCAPE and the
 landscape's name). On a lane's pages it shows the lane and its sound; on the LFO, ENV and MATRIX pages which one you
-are editing. At the right: PLAY and the octave in PLAY mode, the tempo, and the battery (three segments; a bolt while
-USB powers the FM-1).
+are editing. At the right: PLAY and the octave in PLAY mode, the tempo (with [DIVIDE](#divide) beside it while that is
+not ×1: "120.0 /4"), and the battery (three segments; a bolt while USB powers the FM-1).
 
 **Reading a card.** Each card shows its knob (K1 to K4, small), the control's name and its value, large, at the
 right. What is drawn behind the value tells you what kind of control it is:
@@ -620,7 +620,7 @@ header shows the slot and its route ("SLOT 1 LFO 1 > FLT LOW ..."); a bar in the
 | Knob | Card | What it does |
 | --- | --- | --- |
 | K1 | **SOURCE** | NONE, LFO 1 to 8, VELOCITY (the last note's), MOD WHEEL (CC 1), AFTERTCH (aftertouch), CC (the MOD CC, CC 2 at first), ACTIVE (the lane's HOW ACTIVE), RANDOM (a new value at each note), CONSTANT, ENV 1 and 2, FOLLOW 1 and 2 |
-| K2 | **TARGET** | A lane's (1 to 4, or ALL LANES) LEVEL, PAN, HOW MANY, HOW ACTIVE or one of its sound's cards; the grain delay's and the reverb's amounts; an LFO's RATE or LEVEL; the DRIVE's AMOUNT, TONE or MIX; the FILTER's HIGH PASS or LOW PASS; the delay's MOD; the GROOVE's AMOUNT; the M/S's MID or SIDE; then the COMPRESSOR's THR, ATTACK, REL, RATIO or MAKEUP; the delay's MOD RATE; the FILTER's LP RESO; the M/S's WIDTH; OUTPUT's BINAURAL AMOUNT; an LFO's PHASE, WIDTH, JITTER or FADE; an envelope's ATTACK, DECAY, RELEASE, SUSTAIN, CURVE or VARY; a follower's ATTACK, RELEASE or GAIN; last, the FILTER's HP RESO. Switches and choices (a TYPE, SYNC, FREEZE, SHIFT, SLOPE, MONO, a SHAPE, a TRIGGER) are never targets. An NRPN's 7-bit TARGET reaches the list up to M/S SIDE |
+| K2 | **TARGET** | A lane's (1 to 4, or ALL LANES) LEVEL, PAN, HOW MANY, HOW ACTIVE or one of its sound's cards; the grain delay's and the reverb's amounts; an LFO's RATE or LEVEL; the DRIVE's AMOUNT, TONE or MIX; the FILTER's HIGH PASS or LOW PASS; the delay's MOD; the GROOVE's AMOUNT; the M/S's MID or SIDE; then the COMPRESSOR's THR, ATTACK, REL, RATIO or MAKEUP; the delay's MOD RATE; the FILTER's LP RESO; the M/S's WIDTH; OUTPUT's BINAURAL AMOUNT; an LFO's PHASE, WIDTH, JITTER or FADE; an envelope's ATTACK, DECAY, RELEASE, SUSTAIN, CURVE or VARY; a follower's ATTACK, RELEASE or GAIN; the FILTER's HP RESO; last, DIVIDE (moved a step at a time, the nearest: a DEPTH of 100 % spans all the steps from ÷256 to ×16). Switches and choices (a TYPE, SYNC, FREEZE, SHIFT, SLOPE, MONO, a SHAPE, a TRIGGER) are never targets. An NRPN's 7-bit TARGET reaches the list up to M/S SIDE |
 | K3 | **DEPTH** | −100 to +100 % |
 | K4 | **SPREAD** | With ALL LANES: each lane reads the source a little later than the one before, up to 90 degrees of its cycle |
 
@@ -657,16 +657,17 @@ alone (water, wind and the other flows) says **FLOWS FREE**.
 
 ### TEMPO
 
-![TEMPO: BPM, FINE, TRANSPORT, STATUS](manual/img/tempo.png)
+![TEMPO: TEMPO, DIVIDE, TRANSPORT, STATUS](manual/img/tempo.png)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
-| K1 | **BPM** | 40 to 240 BPM |
-| K2 | **FINE** | The tempo in tenths: 40.0 to 240.0 BPM |
+| K1 | **TEMPO** | 40.0 to 240.0 BPM. Turn slowly for 0.1 BPM a click, fast for whole BPM. While a MIDI clock leads, it shows the clock's tempo and turning does nothing |
+| K2 | **DIVIDE** | The tempo divider and multiplier: ÷256 .. ×1 .. ×16 (see [DIVIDE](#divide)). Beside K2, the tempo the lanes play at: "120.0 /4 = 30.0 BPM" |
 | K3 | **TRANSPORT** | RUN / STOP |
 | K4 | **STATUS** | What leads the tempo (read only): INT, MASTER, WAITING (FOLLOW with no clock), or USB / TRS and the clock's tempo |
 
-The footer reminds you: **PLAY** taps the tempo, held it starts / stops the transport.
+The footer reminds you how K1 moves and that **PLAY** taps the tempo (held, it starts / stops the transport); while a
+clock leads it says THE CLOCK SETS THE TEMPO.
 
 ### SCALE
 
@@ -812,7 +813,7 @@ footer says **ALL 16 USED: REPLACES U01**. The factory presets are never written
 
 ## 5. The sounds
 
-Textura has **112 sounds** in **14 families**. Each family is also a landscape. Any sound can go on any lane ([the sound browser](#the-sound-browser-sounds)), and every sound has its own cards on its [SOUND](#sound) pages: up to eight, four on a page. The cards are the source's own physical controls: a drop's size, a fire's moisture, a bird's excitement.
+Textura has **130 sounds** in **14 families**. Each family is also a landscape. Any sound can go on any lane ([the sound browser](#the-sound-browser-sounds)), and every sound has its own cards on its [SOUND](#sound) pages: up to eight, four on a page. The cards are the source's own physical controls: a drop's size, a fire's moisture, a bird's excitement.
 
 Behind the sounds are **engines**: one engine can make several sounds, each with its own setting (a campfire and a bonfire are the same fire engine, at a different size). Sounds that share an engine share their cards, so this chapter describes each engine once, with a picture of its SOUND page.
 
@@ -830,7 +831,7 @@ Each card shows 0 to 127. At 64 most cards give the sound's own setting, and DIS
 
 In PLAY mode a key sets the size or pitch of the events, so a sound keeps its character: lower keys play bigger drops, stones or birds ([section 10](#10-play-mode-and-scales)).
 
-### All 112 sounds at a glance
+### All 130 sounds at a glance
 
 | Family | Sounds | Engines |
 | --- | --- | --- |
@@ -838,14 +839,14 @@ In PLAY mode a key sets the size or pitch of the events, so a sound keeps its ch
 | **[Electric](#52-electric)** (2) | fluorescent lamp, relay click | Fluorescent lamp, Relay click |
 | **[Machinery](#53-machinery)** (2) | heavy ventilation, metal squeal | Heavy ventilation, Metal squeal |
 | **[Steam](#54-steam)** (2) | boiling water, steam vent | Boiling water, Steam vent |
-| **[Water](#55-water)** (10) | rain on water, lake lapping, water drops, cave drips, eaves dripping, brook, bubbling spring, waterfall, waves on sand, waves on shingle | Rain on water, Waves, Water drops, Drips, Streams |
-| **[Stones & sand](#56-stones--sand)** (10) | stones, rockfall, ringing rocks, gravel, marbles, sand, singing dune, minerals, stone friction, stone clinks | Stones, Rockfall, Ringing rocks, Gravel, Marbles, Sand, Singing dune, Minerals, Stone friction, Stone clinks |
+| **[Water](#55-water)** (16) | rain on water, lake lapping, water drops, cave drips, eaves dripping, brook, bubbling spring, waterfall, waves on sand, waves on shingle, water lapping a hull, trickle over stones, dripping tap, plops in a pond, gurgling drain, pouring water | Rain on water, Waves, Water drops, Drips, Streams |
+| **[Stones & sand](#56-stones--sand)** (16) | stones, rockfall, ringing rocks, gravel, marbles, sand, singing dune, minerals, stone friction, stone clinks, flint knapping, rock gong, pebbles knocked, grinding stones, distant scree, cobbles underfoot | Stones, Rockfall, Ringing rocks, Gravel, Marbles, Sand, Singing dune, Minerals, Stone friction, Stone clinks |
 | **[Ice & glass](#57-ice--glass)** (10) | icicles, ice in a glass, frost tinkling, snow underfoot, lake ice, frozen lake booming, thin ice underfoot, glass pane, bottles, shards settling | Ice, Lake ice, Glass |
 | **[Fire](#58-fire)** (10) | campfire, bonfire, fireplace, embers, kindling, pine fire, leaves, paper, torch, flame, sparks | Fire, Flame, Sparks |
 | **[Wood](#59-wood)** (9) | spruce, pine, maple, oak, green branch, tree trunk, twigs underfoot, rain stick, crumpled paper | Wood, Rain stick, Crumpled paper |
 | **[Wind](#510-wind)** (11) | wind, breeze in grass, wind in pines, leafy trees, open moor, sea wind, ridge gale, gusty autumn, winter storm, desert wind, wind chimes | Wind, Wind chimes |
-| **[Storm](#511-storm)** (12) | rain on water, rain on a roof, storm, thunder, ridge gale, winter storm, hail on a roof, hail on a car, hail in leaves, sleet on a window, thunder sheet, spring echo | Rain on water, Rain and hail on surfaces, Storm, Thunder, Wind, Thunder sheet, Spring echo |
-| **[Insects](#512-insects)** (11) | field cricket, tree cricket, mole cricket, cicada, small cicada, cicada chorus, katydid, grasshopper, honeybee, bumblebee, cicada up close | Crickets, Cicadas, Katydids and grasshoppers, Bees, Cicada up close |
+| **[Storm](#511-storm)** (13) | rain on water, rain on a roof, storm, thunder, ridge gale, winter storm, hail on a roof, hail on a car, hail in leaves, sleet on a window, thunder sheet, spring echo, rain on a tin roof | Rain on water, Rain and hail on surfaces, Storm, Thunder, Wind, Thunder sheet, Spring echo |
+| **[Insects](#512-insects)** (16) | field cricket, tree cricket, mole cricket, cicada, small cicada, cicada chorus, katydid, grasshopper, honeybee, bumblebee, cicada up close, field grasshopper, ground cricket, low cicada, Mediterranean cricket, low cricket | Crickets, Cicadas, Katydids and grasshoppers, Bees, Cicada up close |
 | **[Songbirds](#513-songbirds)** (10) | songbird, blackbird, song thrush, nightingale, robin, wren, hermit thrush, skylark, wood thrush, reed warbler | Songbirds |
 | **[Wild birds](#514-wild-birds)** (10) | chirper, crow, gull, curlew, oystercatcher, cuckoo, woodpecker, wood pigeon, nightjar, bittern | Wild birds |
 
@@ -996,7 +997,7 @@ Steam venting under pressure: the jet's hiss, the whistle of the escape's edge, 
 
 ### 5.5 Water
 
-Rain falling on water, drops, drips, brooks, springs, a waterfall, waves and a lake's lapping. Every drop rings a small air bubble under the surface: that ringing is what makes water sound like water.
+Rain falling on water, drops, drips, brooks, springs, a waterfall, waves and a lake's lapping, and water closer to home: a dripping tap, a drain, water poured from a jug. Every drop rings a small air bubble under the surface: that ringing is what makes water sound like water.
 
 | Sound | Engine |
 | --- | --- |
@@ -1010,6 +1011,12 @@ Rain falling on water, drops, drips, brooks, springs, a waterfall, waves and a l
 | waterfall | Streams |
 | waves on sand | Waves |
 | waves on shingle | Waves |
+| water lapping a hull | Waves |
+| trickle over stones | Streams |
+| dripping tap | Drips |
+| plops in a pond | Drips |
+| gurgling drain | Streams |
+| pouring water | Streams |
 
 #### Rain on water
 
@@ -1032,11 +1039,11 @@ Waves breaking on a beach: the crash, the long wash up the shore and the backwas
 
 ![Waves: its SOUND page](manual/img/eng-surf.png)
 
-Sounds: lake lapping, waves on sand, waves on shingle.
+Sounds: lake lapping, waves on sand, waves on shingle, water lapping a hull.
 
 | Card | What it does |
 | --- | --- |
-| **FACE** | What the lake's waves meet: a sloping shore (soft washes) .. a hull or a jetty (short slaps) (lake lapping) |
+| **FACE** | What the lake's waves meet: a sloping shore (soft washes) .. a hull or a jetty (short slaps) (lake lapping, water lapping a hull) |
 | **HEIGHT** | The waves' height: bigger is louder, longer and deeper |
 | **PERIOD** | Time between waves: the sea 6 .. 15 s; a lake's short waves, then calms |
 | **DIST** | How far: on the shore .. far away (quieter, darker) |
@@ -1046,7 +1053,7 @@ Sounds: lake lapping, waves on sand, waves on shingle.
 
 The cards come in the order that matters most for each sound:
 
-- lake lapping: FACE, HEIGHT, PERIOD, DIST, CHOP
+- lake lapping, water lapping a hull: FACE, HEIGHT, PERIOD, DIST, CHOP
 - waves on sand, waves on shingle: HEIGHT, PERIOD, DIST, BACKWSH, CHOP, FLOOR
 
 #### Water drops
@@ -1067,34 +1074,34 @@ Single drops falling into water. Each drop's splash rings a bubble whose pitch c
 
 #### Drips
 
-Water dripping from a height into a pool: a cave ceiling or the eaves of a roof. Each drop plinks with a bubble that glides up in pitch.
+Water dripping from a height into a pool: a cave ceiling, the eaves of a roof, a leaking tap; or something heavier plopping into a pond. Each drop plinks with a bubble that glides up in pitch.
 
 ![Drips: its SOUND page](manual/img/eng-drip.png)
 
-Sounds: cave drips, eaves dripping.
+Sounds: cave drips, eaves dripping, dripping tap, plops in a pond.
 
 | Card | What it does |
 | --- | --- |
 | **SIZE** | The bubble's size: small (high plinks) .. big (low plonks) |
 | **HEIGHT** | The fall's height, 1 cm .. 3 m: higher is louder, with a harder click |
 | **POOL** | How deep the bubble forms: at the surface (rising plink) .. deep (softer, no glide) |
-| **CAVE** | The space around: open air .. a cave's long tail (cave drips) |
+| **CAVE** | The space around: open air .. a cave's long tail (cave drips, dripping tap, plops in a pond) |
 | **SCATTER** | How different the drops are: all alike .. up to an octave apart |
 | **RHYTHM** | The timing: at random .. in runs of quick drops and quiet spells |
 | **DIST** | How far away: close (low) .. far (high). Far is quieter and darker. |
 
 The cards come in the order that matters most for each sound:
 
-- cave drips: SIZE, HEIGHT, POOL, CAVE, SCATTER, RHYTHM, DIST
+- cave drips, dripping tap, plops in a pond: SIZE, HEIGHT, POOL, CAVE, SCATTER, RHYTHM, DIST
 - eaves dripping: SIZE, HEIGHT, RHYTHM, POOL, SCATTER, DIST
 
 #### Streams
 
-Running water: thousands of small bubbles bursting near the surface, from a trickle to a rushing waterfall.
+Running water: small bubbles bursting near the surface, from a few plinks over stones to a rushing waterfall; big gulps in a drain, glugs and splashes from a jug.
 
 ![Streams: its SOUND page](manual/img/eng-stream.png)
 
-Sounds: brook, bubbling spring, waterfall.
+Sounds: brook, bubbling spring, waterfall, trickle over stones, gurgling drain, pouring water.
 
 | Card | What it does |
 | --- | --- |
@@ -1107,13 +1114,13 @@ Sounds: brook, bubbling spring, waterfall.
 
 The cards come in the order that matters most for each sound:
 
-- brook: SIZE, SURFACE, GURGLE, SPREAD, ROAR, DIST
-- bubbling spring: SIZE, SURFACE, SPREAD, GURGLE, ROAR, DIST
+- brook, trickle over stones, pouring water: SIZE, SURFACE, GURGLE, SPREAD, ROAR, DIST
+- bubbling spring, gurgling drain: SIZE, SURFACE, SPREAD, GURGLE, ROAR, DIST
 - waterfall: ROAR, SIZE, DIST, SURFACE, SPREAD, GURGLE
 
 ### 5.6 Stones & sand
 
-Stones knocking, a rockfall, ringing rocks, gravel, marbles rolling, sand pouring, a singing dune and the clink and scrape of minerals.
+Stones knocking, a rockfall, ringing rocks, gravel, marbles rolling, sand pouring, a singing dune and the clink and scrape of minerals; flint being knapped, a rock gong, stones ground together, scree far off and cobbles underfoot.
 
 | Sound | Engine |
 | --- | --- |
@@ -1127,6 +1134,12 @@ Stones knocking, a rockfall, ringing rocks, gravel, marbles rolling, sand pourin
 | minerals | Minerals |
 | stone friction | Stone friction |
 | stone clinks | Stone clinks |
+| flint knapping | Minerals |
+| rock gong | Ringing rocks |
+| pebbles knocked | Minerals |
+| grinding stones | Stone friction |
+| distant scree | Rockfall |
+| cobbles underfoot | Gravel |
 
 #### Stones
 
@@ -1149,6 +1162,8 @@ A block of rock falling from a cliff: the silence of the fall, the impact, then 
 
 ![Rockfall: its SOUND page](manual/img/eng-rockfall.png)
 
+Sounds: rockfall, distant scree.
+
 | Card | What it does |
 | --- | --- |
 | **VOLUME** | The rock's size: bigger is louder, with more fragments |
@@ -1162,6 +1177,8 @@ A block of rock falling from a cliff: the silence of the fall, the impact, then 
 Stones struck like a xylophone: slabs, bars and boulders of different stones, each ringing with its own tones.
 
 ![Ringing rocks: its SOUND page](manual/img/eng-stonedrum.png)
+
+Sounds: ringing rocks, rock gong.
 
 | Card | What it does |
 | --- | --- |
@@ -1180,6 +1197,8 @@ Stones rattling against each other in a heap: footsteps on a path, a shaken box.
 
 ![Gravel: its SOUND page](manual/img/eng-gravel.png)
 
+Sounds: gravel, cobbles underfoot.
+
 | Card | What it does |
 | --- | --- |
 | **SIZE** | The stones' size: grit .. pebbles (lower) |
@@ -1190,13 +1209,14 @@ Stones rattling against each other in a heap: footsteps on a path, a shaken box.
 
 #### Marbles
 
-A ball rolling on a surface: a marble on a table, a pebble on a stone slab. The sound comes from the small bumps of the surface under it.
+A ball rolling on a surface: a marble on a table, a pebble on a stone slab. The sound comes from the small bumps of the surface under it, and from the balls clicking when they meet.
 
 ![Marbles: its SOUND page](manual/img/eng-pebble.png)
 
 | Card | What it does |
 | --- | --- |
 | **SIZE** | The ball's size: a small marble .. a big ball (softer, sparser) |
+| **CLINK** | How often the balls meet: never .. crowded (bright clicks, each with a short rattle) |
 | **SURFACE** | What it rolls on: a wood floor, a table, a stone slab, glass, a metal tray |
 | **ROUGH** | How rough the surface is: smooth .. rough (louder) |
 | **SPEED** | How fast it rolls |
@@ -1239,6 +1259,8 @@ Stone specimens held in the hand and struck, knocked together or rubbed.
 
 ![Minerals: its SOUND page](manual/img/eng-minerals.png)
 
+Sounds: minerals, flint knapping, pebbles knocked.
+
 | Card | What it does |
 | --- | --- |
 | **MINERAL** | The stone: granite, marble, sandstone, slate, limestone, basalt, flint, obsidian, quartz |
@@ -1254,6 +1276,8 @@ Stone specimens held in the hand and struck, knocked together or rubbed.
 One stone rubbed over another: a smooth rub, a scratch or a grind, and the groan when it sticks and slips.
 
 ![Stone friction: its SOUND page](manual/img/eng-mineral.png)
+
+Sounds: stone friction, grinding stones.
 
 | Card | What it does |
 | --- | --- |
@@ -1579,6 +1603,7 @@ Rain on water and on roofs, a whole storm, thunder, hail, sleet, gales, and two 
 | sleet on a window | Rain and hail on surfaces |
 | thunder sheet | Thunder sheet |
 | spring echo | Spring echo |
+| rain on a tin roof | Rain and hail on surfaces |
 
 **Rain on water** (rain on water): see [Rain on water](#rain-on-water).
 
@@ -1588,7 +1613,7 @@ Rain, hail or sleet falling on something: leaves, a tent, wood, a window or a me
 
 ![Rain and hail on surfaces: its SOUND page](manual/img/eng-rainsurf.png)
 
-Sounds: rain on a roof, hail on a roof, hail on a car, hail in leaves, sleet on a window.
+Sounds: rain on a roof, rain on a tin roof, hail on a roof, hail on a car, hail in leaves, sleet on a window.
 
 | Card | What it does |
 | --- | --- |
@@ -1602,7 +1627,7 @@ Sounds: rain on a roof, hail on a roof, hail on a car, hail in leaves, sleet on 
 
 The cards come in the order that matters most for each sound:
 
-- rain on a roof: SURFACE, DROPS, INSIDE, AREA, DIST
+- rain on a roof, rain on a tin roof: SURFACE, DROPS, INSIDE, AREA, DIST
 - hail on a roof, hail on a car, hail in leaves: STONES, AREA, INSIDE, BOUNCE, DIST
 - sleet on a window: STONES, AREA, INSIDE, DIST
 
@@ -1680,6 +1705,11 @@ Crickets, cicadas, katydids, grasshoppers and bees. Each insect sings its own rh
 | honeybee | Bees |
 | bumblebee | Bees |
 | cicada up close | Cicada up close |
+| field grasshopper | Katydids and grasshoppers |
+| ground cricket | Crickets |
+| low cicada | Cicadas |
+| Mediterranean cricket | Crickets |
+| low cricket | Crickets |
 
 #### Crickets
 
@@ -1687,7 +1717,7 @@ Crickets chirping or trilling, each its own pitch and pace, faster in warm air. 
 
 ![Crickets: its SOUND page](manual/img/eng-crickets.png)
 
-Sounds: field cricket, tree cricket, mole cricket.
+Sounds: field cricket, tree cricket, mole cricket, ground cricket, Mediterranean cricket, low cricket.
 
 | Card | What it does |
 | --- | --- |
@@ -1699,8 +1729,8 @@ Sounds: field cricket, tree cricket, mole cricket.
 
 The cards come in the order that matters most for each sound:
 
-- field cricket, tree cricket: TEMP, CHORUS, SYNC, DIST, SIZE
-- mole cricket: TEMP, CHORUS, DIST, SYNC, SIZE
+- field cricket, tree cricket, Mediterranean cricket, low cricket: TEMP, CHORUS, SYNC, DIST, SIZE
+- mole cricket, ground cricket: TEMP, CHORUS, DIST, SYNC, SIZE
 
 #### Cicadas
 
@@ -1708,7 +1738,7 @@ Cicadas buzzing: each cicada's tymbal clicks fast and rings, in long songs.
 
 ![Cicadas: its SOUND page](manual/img/eng-source-cicadas.png)
 
-Sounds: cicada, small cicada, cicada chorus.
+Sounds: cicada, small cicada, cicada chorus, low cicada.
 
 | Card | What it does |
 | --- | --- |
@@ -1720,7 +1750,7 @@ Sounds: cicada, small cicada, cicada chorus.
 
 The cards come in the order that matters most for each sound:
 
-- cicada, small cicada: SIZE, RING, DEPTH, DIST, BUZZ
+- cicada, small cicada, low cicada: SIZE, RING, DEPTH, DIST, BUZZ
 - cicada chorus: DEPTH, SIZE, RING, DIST, BUZZ
 
 #### Katydids and grasshoppers
@@ -1729,7 +1759,7 @@ Katydids rasping and grasshoppers scraping their legs on their wings.
 
 ![Katydids and grasshoppers: its SOUND page](manual/img/eng-katydids.png)
 
-Sounds: katydid, grasshopper.
+Sounds: katydid, grasshopper, field grasshopper.
 
 | Card | What it does |
 | --- | --- |
@@ -1744,7 +1774,7 @@ Sounds: katydid, grasshopper.
 The cards come in the order that matters most for each sound:
 
 - katydid: TEMP, RASP, CHORUS, DIST, SYNC, SIZE
-- grasshopper: PEGS, TEMP, RASP, DIST, CHORUS, SYNC, SIZE
+- grasshopper, field grasshopper: PEGS, TEMP, RASP, DIST, CHORUS, SYNC, SIZE
 
 #### Bees
 
@@ -2043,6 +2073,27 @@ loop. Water, wind and the other flows always stay free.
 A preset keeps its groove. A REC start or a transport start puts the pulse at bar 1, so the grooved lanes start
 together.
 
+### DIVIDE
+
+DIVIDE (the TEMPO page's K2) divides or multiplies the tempo for the whole landscape: things happen slower or
+faster, never differently. HOW MANY and HOW ACTIVE stay as you set them. The steps are musical: ÷256 ÷192 ÷128 ÷96
+÷64 ÷48 ÷32 ÷24 ÷16 ÷12 ÷8 ÷6 ÷4 ÷3 ÷2 ÷1.5 ×1 ×1.5 ×2 ×3 ×4 ×6 ×8 ×12 ×16. It works on the own tempo and on a
+MIDI clock's alike.
+
+- **Slower (÷)**: slow motion without a change of pitch. Everything between the events slows: how often sources
+  sound (the drops of a shower, the grains of a pour), the pauses between songs and calls, gusts and swells, the
+  flow's surges, the slow wander of the sound and of its notes (the notes held that much longer), the groove pulse,
+  the synced LFOs and the envelopes. At ÷64 minutes pass between events. What happens inside an event (a drop's
+  ring, a song's notes, the wind's flutter) keeps its real time, and so does the first event after a start.
+- It acts at once, while the lanes play and on the keys you hold: no STOP and PLAY needed, and ×1 again is ×1 at
+  once.
+- **Faster (×)**: the lanes' notes, or a classic sound's presses, come faster, never faster than the lane's own
+  busiest setting (HOW ACTIVE 9).
+- The header shows it beside the tempo while it is not ×1 ("120.0 /4").
+- A route can move it (TARGET DIVIDE, or hold LFO and turn K2 on the TEMPO page), a step at a time.
+- It is kept with the tempo: a preset loads it only with PRESETS CHANGE TEMPO at YES. RANDOM never changes it. The
+  grain delay's SYNC and the MIDI clock out follow the plain tempo.
+
 ### Tempo and tap
 
 The tempo runs from 40 to 240 BPM (TEMPO page). It drives the groove, the grain delay's SYNC and the LFOs' SYNC.
@@ -2140,6 +2191,7 @@ On channel 1: **0 to 99** load F001 to F100, **100 to 115** load U01 to U16, **1
 | 88 / 89 / 90 / 92 | REVERB PREDELAY / SIZE / MOD / LOWCUT | 93 / 94 | SHIMMER / SHIFT |
 | 25 / 26 / 27 | M/S MID / SIDE / WIDTH | 28 | M/S MONO (≥ 64) |
 | 3 | BPM | 9 | TAP (a value over 63 is a tap) |
+| 13 | DIVIDE (0 is ÷256, 85 is ×1, 127 is ×16) | | |
 | 80 | TRANSPORT (≥ 64 run) | 84 | GROOVE AMOUNT |
 | 68 / 72 | SCALE MODE / SCALE | 73 / 69 | ROOT / TRANSP |
 
@@ -2154,7 +2206,7 @@ Every parameter is also an NRPN, on any channel that listens: **CC 99** (NRPN MS
 | Scope (CC 99) | Index (CC 98) |
 | --- | --- |
 | **0 to 3**: lane 1 to 4 | 0 SOUND, 1 HOW MANY, 2 HOW ACTIVE, 3 LEVEL, 4 PAN, 8 to 15 the sound's cards 1 to 8, 48 the groove PART, 49 the groove CYCLE |
-| **4**: the globals | 0 to 15 the grain delay (0 MIX, 1 TIME, 2 FEEDBACK, 3 GRAINS, 4 SIZE, 5 SPRAY, 6 PITCH, 7 REVERSE, 8 SPREAD, 9 TONE, 10 GRAIN, 11 FREEZE, 12 SYNC, 13 MOD, 14 MOD RATE, 15 INTERVALS); 16 to 25 the reverb (TYPE, MIX, DECAY, TONE, PREDELAY, SIZE, MOD, LOWCUT, SHIMMER, SHIFT); 26 to 31 the compressor (COMP, THR, ATTACK, REL, RATIO, MAKEUP); 32 BPM, 33 FINE, 35 TRANSPORT, 36 TAP, 37 PRESETS CHANGE TEMPO, 38 EFFECTS ON LOAD; 40 CLOCK, 41 CLK IN USB, 42 CLK IN TRS, 43 CLK OUT; 44 COLOR; 45 OUTPUT (BINAURAL: 0 SPEAKERS, 127 HEADPHONES), 46 BINAURAL AMOUNT, 47 HEAD SIZE; 48 to 51 the drive (AMOUNT, TONE, MIX, TYPE); 52 to 55 the filter (HIGH PASS, LOW PASS, LP RESO, SLOPE); 56 to 58 the groove (AMOUNT, TYPE, SHIFT); 59 SCALE, 60 ROOT, 61 SELECTED CH, 62 to 65 LANE 1 to 4 CHANNEL, 66 SCALE MODE, 67 TRANSP; 96 to 99 the M/S (MID, SIDE, WIDTH, MONO); 100 the filter's HP RESO |
+| **4**: the globals | 0 to 15 the grain delay (0 MIX, 1 TIME, 2 FEEDBACK, 3 GRAINS, 4 SIZE, 5 SPRAY, 6 PITCH, 7 REVERSE, 8 SPREAD, 9 TONE, 10 GRAIN, 11 FREEZE, 12 SYNC, 13 MOD, 14 MOD RATE, 15 INTERVALS); 16 to 25 the reverb (TYPE, MIX, DECAY, TONE, PREDELAY, SIZE, MOD, LOWCUT, SHIMMER, SHIFT); 26 to 31 the compressor (COMP, THR, ATTACK, REL, RATIO, MAKEUP); 32 BPM, 33 TEMPO (in tenths), 35 TRANSPORT, 36 TAP, 37 PRESETS CHANGE TEMPO, 38 EFFECTS ON LOAD, 39 DIVIDE; 40 CLOCK, 41 CLK IN USB, 42 CLK IN TRS, 43 CLK OUT; 44 COLOR; 45 OUTPUT (BINAURAL: 0 SPEAKERS, 127 HEADPHONES), 46 BINAURAL AMOUNT, 47 HEAD SIZE; 48 to 51 the drive (AMOUNT, TONE, MIX, TYPE); 52 to 55 the filter (HIGH PASS, LOW PASS, LP RESO, SLOPE); 56 to 58 the groove (AMOUNT, TYPE, SHIFT); 59 SCALE, 60 ROOT, 61 SELECTED CH, 62 to 65 LANE 1 to 4 CHANNEL, 66 SCALE MODE, 67 TRANSP; 96 to 99 the M/S (MID, SIDE, WIDTH, MONO); 100 the filter's HP RESO |
 | **5**: the LFOs | LFO n (0 to 7) × 16 + 0 SHAPE, 1 RATE, 2 SYNC, 3 MODE, 4 PHASE, 5 WIDTH, 6 JITTER, 7 FADE, 8 RESTART, 9 LEVEL |
 | **6**: envelopes and followers | ENV n (0 or 1) × 16 + 0 TRIGGER, 1 ATTACK, 2 DECAY, 3 RELEASE, 4 SUSTAIN, 5 CURVE, 6 VARY, 7 LOOP; FOLLOW n: 32 + n × 16 + 0 INPUT, 1 ATTACK, 2 RELEASE, 3 GAIN |
 | **7**: the matrix | slot (0 to 15) × 4 + 0 SOURCE, 1 TARGET, 2 DEPTH (64 = 0 %), 3 SPREAD; 64 the MOD CC's number |
@@ -2191,7 +2243,7 @@ well as computers.
 
 | | |
 | --- | --- |
-| **Sound** | Physical models computed live, no samples: 112 sounds in 14 families, played as clouds of events; no two events alike |
+| **Sound** | Physical models computed live, no samples: 130 sounds in 14 families, played as clouds of events; no two events alike |
 | **Lanes** | 4 at once, any sound on any lane; HOW MANY (off, 1, 2, 4, 10, 19, 32), HOW ACTIVE (9 steps), volume, pan, mute |
 | **Audio** | 44.1 kHz, integer processing, 256-frame blocks (5.8 ms), the work shared over both of the FM-1's processor cores; output limiter |
 | **Effects** | COMPRESSOR → DRIVE (5 types) → FILTER (high-pass into low-pass, 12 / 18 / 24 dB) → GRAIN DELAY (20 ms to 2 s, up to 30 grains, freeze) → REVERB (8 types, shimmer) → M/S (mid, side, width, mono) → limiter |

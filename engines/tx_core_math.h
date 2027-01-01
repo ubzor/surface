@@ -92,4 +92,16 @@ static inline uint32_t tx_knob_exp(uint32_t v, uint32_t lo, int32_t oct_q16)
     return (uint32_t)(((uint64_t)lo * g) >> 16);
 }
 
+/* ---- the same helpers out of line, one copy for the whole app (engines/tx_core_math.c): for the cold call sites (init,
+ * a parameter, a key, an event, a block), so flash holds one body instead of one per site. Per-sample paths keep the
+ * inline ones. Bit-identical to them. */
+uint32_t tx_exp2_f(int32_t x_q16);
+uint32_t tx_neglog2_f(uint32_t u);
+int32_t tx_sin_f(uint32_t ph);
+uint32_t tx_rand_below_f(tx_rng_t *r, uint32_t n);
+uint32_t tx_knob_exp_f(uint32_t v, uint32_t lo, int32_t oct_q16);
+int32_t tx_svf_coef_f(uint32_t fc_hz);
+int32_t tx_log2_q16(uint32_t x);                 /* log2(x) in Q16, x >= 1 */
+int32_t tx_gauss_q12(tx_rng_t *r);               /* ~N(0, SD 2) in Q12: 4 uniforms (tx_core_chorus.h) */
+
 #endif

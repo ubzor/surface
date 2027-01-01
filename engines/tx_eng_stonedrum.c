@@ -107,7 +107,7 @@ static void set_param(drum_t *s, unsigned id, unsigned v)
     switch (id) {
     case P_MATERIAL: s->q_x16 = (uint32_t)MAT_Q[(v * NMAT) >> 7] * 16u; break;
     case P_MALLET: tx_mallet_mix(&s->mallet, (int32_t)v * 258); break;
-    case P_DAMP: s->s0_q8 = tx_knob_exp(v, 179u, 386437); break;           /* 0.7 .. 60 /s (6.4 oct), Q8 */
+    case P_DAMP: s->s0_q8 = tx_knob_exp_f(v, 179u, 386437); break;           /* 0.7 .. 60 /s (6.4 oct), Q8 */
     case P_TUNE: s->f1_l2 = 435412 + (int32_t)(v * 2232u); break;         /* log2(100 Hz) + v log2(20) / 127 */
     default: break;
     }
@@ -138,7 +138,8 @@ static void drum_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void drum_param(void *st, uint8_t id, uint8_t val)
 {
     drum_t *s = (drum_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i, k;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);
@@ -216,7 +217,7 @@ static void voice_upto(drum_t *s, stone_t *v, unsigned o)
 static void tune(drum_t *s, stone_t *v, const uint32_t *ratio, unsigned n, unsigned note, uint32_t qx16)
 {
     int32_t vy = s->p[P_VARY];
-    uint32_t f1 = tx_exp2(s->f1_l2 + ((int32_t)note - 60) * 5461
+    uint32_t f1 = tx_exp2_f(s->f1_l2 + ((int32_t)note - 60) * 5461
                           + (vy ? (tx_rand_s15(&s->cloud.rng) * vy) / 160 : 0));   /* a new stone: its size +-0.4 oct
                                                               * at VARY 127 (a field of rocks: the references' strikes spread
                                                               * 0.4-1.9 octaves in centroid; note 18) */

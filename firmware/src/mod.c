@@ -18,7 +18,9 @@
  * CURVE VARY, each FOLLOW's ATTACK RELEASE GAIN (MK_SRCP: the interrupt runs the source with the value for the block,
  * its own value kept), and lanes 5 .. 16 each on its own (MT_LX0: LEVEL PAN HOW MANY HOW ACTIVE and the 8 cards; a
  * build with 4 lanes skips them as the retired ones); then the FILTER's HP RESO (MT_MFHR: the RESONANCE above is its
- * LP RESO now, the LOW PASS's). Every value moves on its own scale, whose law is already the
+ * LP RESO now, the LOW PASS's); then DIVIDE, the tempo divider (MT_RTM: rate.c's steps, log spaced, so a route's
+ * DEPTH of 100 % spans them all; the route's step is the nearest, set in the main loop over the user's, which stays the
+ * saved one; 344 .. 360 before it: a test build's lane RATEs, retired). Every value moves on its own scale, whose law is already the
  * parameter's (the times exponential, the filter's edges log). Never: a TYPE, FREEZE, SYNC, SHIFT, a
  * sound's PRESET / TYPE (the cards hold none), COMP on / off, SLOPE, INTERVALS, MONO, OUTPUT, HEAD SIZE, an LFO's SHAPE
  * SYNC MODE RESTART, a TRIGGER, LOOP, INPUT, the matrix's own DEPTH and SPREAD (the routes themselves). The routes
@@ -54,9 +56,10 @@ enum { MS_NONE, MS_LFO1, MS_VEL = 9, MS_MODW, MS_AT, MS_CC, MS_ACTIVE, MS_RANDOM
        MS_N = MS_FOL1 + TX_FOL_N };   /* (append only: a scene stores the number) */
 enum { ME_VEL, ME_MODW, ME_AT, ME_CC, ME_ACT1, ME_RANDOM = ME_ACT1 + SC_N, ME_CONST, ME_ENV1, ME_FOL1 = ME_ENV1 + TX_ENV_N,
        ME_N = ME_FOL1 + TX_FOL_N };   /* mod_ext[] */
-enum { MK_ENG, MK_HOST, MK_PAN, MK_FX, MK_ACT, MK_COUNT, MK_LRATE, MK_LLEVEL, MK_GRV, MK_SRCP };   /* (MK_GRV: GROOVE
+enum { MK_ENG, MK_HOST, MK_PAN, MK_FX, MK_ACT, MK_COUNT, MK_LRATE, MK_LLEVEL, MK_GRV, MK_SRCP, MK_RATE };   /* (MK_GRV: GROOVE
                                                  * AMOUNT; MK_SRCP: an LFO's, ENV's or FOLLOW's parameter, lane the
-                                                 * source MSP_*, pid its parameter) */
+                                                 * source MSP_*, pid its parameter; MK_RATE: DIVIDE (lane SC_N), set in the
+                                                 * main loop, rate.c rt_mod) */
 enum { MSP_LFO0, MSP_ENV0 = TX_LFO_N, MSP_FOL0 = MSP_ENV0 + TX_ENV_N, MSP_N = MSP_FOL0 + TX_FOL_N };
 #define MT_LANE_N 19u                           /* a lane's targets */
 #define MT_GRAIN0 (1u + 5u * MT_LANE_N)         /* 96 */
@@ -81,10 +84,12 @@ enum { MSP_LFO0, MSP_ENV0 = TX_LFO_N, MSP_FOL0 = MSP_ENV0 + TX_ENV_N, MSP_N = MS
 #define MT_LX_N 12u
 #define MT_LXE (MT_LX0 + 12u * MT_LX_N)         /* 343: past lane 16's */
 #define MT_MFHR MT_LXE                          /* 343: the mix's FILTER HP RESO (appended; MT_MFR: its LP RESO) */
-#define MT_N (MT_MFHR + 1u)                     /* 344: TARGET 0 (none) .. 343 */
+#define MT_RT0 (MT_MFHR + 1u)                   /* 344 .. 360: a test build's lane RATEs and ALL LANES' (retired) */
+#define MT_RTM (MT_RT0 + 17u)                   /* 361: DIVIDE, the tempo divider (rate.c's master) */
+#define MT_N (MT_RTM + 1u)                      /* 362: TARGET 0 (none) .. 361 */
 #define MT_N7 140u                              /* the list a 7-bit NRPN's TARGET spans (params.c p_scale7): the one of
                                                  * before the appended, so a controller's values pick what they did */
-typedef char mt_n_fixed[MT_N == 344u && MT_LX0 == 199u && MT_N7 == MT_CP0 && MT_N7 == 140u ? 1 : -1];   /* (a scene
+typedef char mt_n_fixed[MT_N == 362u && MT_RT0 == 344u && MT_LX0 == 199u && MT_N7 == MT_CP0 && MT_N7 == 140u ? 1 : -1];   /* (a scene
                                                  * stores the number: append only) */
 #define MV_FOL0 32u                             /* scope 6 (P_ENV): FOLLOW n at 32 + n x 16 + its param */
 #define MT_LDRV 12u                             /* a lane's targets 12 .. 14: its DRIVE once, the mix's now */
@@ -130,6 +135,15 @@ static volatile int32_t mpos_nudge;
 static volatile uint8_t mpos_snap, m_start;
 static volatile uint32_t mpos_snap_v;
 #define MPOS_W ((uint32_t)TX_POS_WRAP << 8)
+/* DIVIDE below x1 (rate.c): the laps the song position has made (the absolute tick count is laps x TX_POS_WRAP + mpos:
+ * the slowed position is exact over any span, tx_rate_pos); the LFOs and envelopes run at rt_qm; the envelopes' carry */
+static volatile uint32_t mpos_laps, mpos_snap_l;
+static uint32_t m_eacc[TX_ENV_N];
+static uint32_t mpos_at(uint32_t q)             /* the song position at ratio q (the interrupt's) */
+{
+    tx_ratio_t r = rt_unpack(q);
+    return q && r.num < r.den ? tx_rate_pos(r, mpos_laps, mpos, TX_POS_WRAP) : mpos;
+}
 
 /* ---- the interrupt */
 static void mod_key_isr(uint32_t k, uint32_t vel)   /* a note on (a key, the generator, a lane's start: lanes.c) */
@@ -169,6 +183,12 @@ static void mod_env_block(uint32_t trig, uint32_t start)
         else if (t < TX_ET_EV1 + 4u) tg = ln.lev[t - TX_ET_EV1] != 0;
         else if (t >= TX_ET_LFO1 && t < TX_ET_LFO1 + TX_LFO_N) tg = m_lprev[t - TX_ET_LFO1] < 0 && mod_lfo[t - TX_ET_LFO1].out >= 0;
         else if (t == TX_ET_START) tg = start;
+        if (rt_qm && (rt_qm & 0xFFFFu) < rt_qm >> 16) {   /* DIVIDE below x1: a step every den / num blocks (a
+                                                 * trigger at once), each a block's; num | den << 16 */
+            m_eacc[i] += rt_qm & 0xFFFFu;
+            if (m_eacc[i] >= rt_qm >> 16) m_eacc[i] -= rt_qm >> 16;
+            else if (!tg) { mod_ext[ME_ENV1 + i] = (int16_t)e->out; continue; }
+        }
         mod_sp_swap(e->p, MSP_ENV0 + i);
         tx_env_block(e, tg, gate);
         mod_sp_swap(e->p, MSP_ENV0 + i);
@@ -220,10 +240,10 @@ static void mod_block(void)
     {                                           /* the song position */
         uint32_t f = mpos_frac + mpos_inc, p = mpos + (f >> 8);
         mpos_frac = f & 255u;
-        if (mpos_snap) { p = mpos_snap_v; mpos_snap = 0; }
+        if (mpos_snap) { p = mpos_snap_v; mpos_laps = mpos_snap_l; mpos_snap = 0; }
         else if (mpos_nudge) { p += (uint32_t)mpos_nudge; mpos_nudge = 0; }
-        if ((int32_t)p < 0) p += MPOS_W;
-        while (p >= MPOS_W) p -= MPOS_W;
+        if ((int32_t)p < 0) { p += MPOS_W; mpos_laps--; }
+        while (p >= MPOS_W) { p -= MPOS_W; mpos_laps++; }
         mpos = p;
     }
     m_trig = 0; m_start = 0;
@@ -233,7 +253,8 @@ static void mod_block(void)
         mod_sp_swap(l->p, MSP_LFO0 + i);
         if ((trig && (m == TX_LM_KEY || m == TX_LM_ONESHOT)) || (m >= TX_LM_LANE1 && m <= TX_LM_LANE4 && trig >> (m - TX_LM_LANE1) & 1u) ||
             (start && l->p[TX_LP_RESTART])) tx_lfo_restart(l);
-        tx_lfo_block(l, m_lmod >> i & 1u ? m_lrate[i] : l->p[TX_LP_RATE], m_lmod >> (i + 8u) & 1u ? m_llev[i] : l->p[TX_LP_LEVEL], mpos);
+        tx_lfo_block(l, m_lmod >> i & 1u ? m_lrate[i] : l->p[TX_LP_RATE], m_lmod >> (i + 8u) & 1u ? m_llev[i] : l->p[TX_LP_LEVEL],
+                     rt_qm ? mpos_at(rt_qm) : mpos);   /* (synced: at DIVIDE below x1) */
         mod_sp_swap(l->p, MSP_LFO0 + i);
     }
     mod_env_block(trig, start);
@@ -279,10 +300,11 @@ static uint32_t mod_tgt_drv(uint32_t T)         /* the mix's DRIVE parameter T i
     return TX_DR_NP;
 }
 /* a lane's FILTER FREQ / RESO / LFO / RATE (15 .. 18): retired, dropped; so is a lane this build has not (lanes 5 .. 16
- * on the FM-1): skipped when turned, a scene's route onto it dropped */
+ * on the FM-1), and a test build's lane RATEs (MT_RT0 ..): skipped when turned, a scene's route onto it dropped */
 static int mod_tgt_retired(uint32_t T)
 {
     if (T >= MT_LX0 && T < MT_LXE) return 4u + (T - MT_LX0) / MT_LX_N >= SC_N;
+    if (T >= MT_RT0 && T < MT_RTM) return 1;
     return T && T < MT_GRAIN0 && (T - 1u) % MT_LANE_N >= 15u;
 }
 static uint32_t mod_tgt_lanes(uint32_t T)       /* 0..3, 4 ALL, 5 none (a global), 6 .. 17 lane 5 .. 16 (its index + 2) */
@@ -322,6 +344,7 @@ static uint32_t mod_tgt_pid_x(uint32_t T)       /* the appended ones (MT_CP0 ..)
 static uint32_t mod_tgt_pid(uint32_t T, uint32_t k)   /* the param id it is on lane k */
 {
     if (!T || T >= MT_N || mod_tgt_retired(T)) return NOID_P;
+    if (T == MT_RTM) return PID(P_GLOBAL, PG_RATE);
     if (T >= MT_CP0) return mod_tgt_pid_x(T);
     if (mod_tgt_drv(T) < TX_DR_NP) return PID(P_GLOBAL, PG_DRIVE0 + mod_tgt_drv(T));
     if (T == MT_GMOD) return PID(P_GLOBAL, PG_GD(TX_GD_MOD));
@@ -344,6 +367,7 @@ static void mod_tgt_text(uint32_t T, char *s)
     uint32_t sc_ = mod_tgt_lanes(T), k = mod_tgt_one(T) >= 0 ? (uint32_t)mod_tgt_one(T) : sc.sel;
     s[0] = 0;
     if (!T || T >= MT_N || mod_tgt_retired(T)) { p_strcpy(s, "NONE", 5); return; }
+    if (T == MT_RTM) { p_strcpy(s, "DIVIDE", 23); return; }
     if ((T >= MT_CP0 && T < MT_LX0) || T == MT_MFHR) {   /* the appended globals: "COMP THR", "LFO3 PHASE", "FOL1 GAIN" */
         uint32_t id = mod_tgt_pid_x(T);
         char n[2] = {0, 0};
@@ -398,7 +422,7 @@ static uint32_t mod_tgt_of(uint32_t id)
 
 /* ---- the routes (main loop) */
 static uint8_t m_cbase[SC_N], m_cb_ok[SC_N], m_capplied[SC_N];   /* HOW MANY: the user's value, the one set by mod */
-static uint32_t m_ct[SC_N];
+static uint32_t m_ct[SC_N], m_rt_t;             /* (m_rt_t: a DIVIDE route's last step) */
 static int mod_concrete_x(uint32_t T, uint32_t id, mt_t *o)   /* an appended global (MT_CP0 .. MT_LX0 - 1, MT_MFHR) */
 {
     uint32_t i = P_IDX(id);
@@ -427,6 +451,11 @@ static int mod_concrete(uint32_t T, uint32_t k, mt_t *o)   /* target T on lane k
     uint32_t id = mod_tgt_pid(T, k), i = P_IDX(id);
     o->id = (uint16_t)id; o->lane = (uint8_t)k; o->inv = 0; o->eng = 0; o->grp = 0; o->pid = 0; o->snd = -1; o->fam = 0;
     if (id == NOID_P) return 0;
+    if (T == MT_RTM) {                          /* DIVIDE: steps, the route's at the nearest (the main loop sets it,
+                                                 * mod_poll) */
+        o->kind = MK_RATE; o->hi = TX_RATE_N - 1u; o->lane = SC_N; o->base = rt_master;
+        return 1;
+    }
     if ((T >= MT_CP0 && T < MT_LX0) || T == MT_MFHR) return mod_concrete_x(T, id, o);
     if (T >= MT_LX0) goto lane;                 /* (lane 5 .. 16's own: k is that lane, mod_routes) */
     if (mod_tgt_drv(T) < TX_DR_NP) {            /* the mix's DRIVE */
@@ -521,6 +550,7 @@ static void mod_restore(const mt_t *t)          /* a target without routes: its 
     case MK_FX: ln_fx(t->grp, k, t->pid, (uint32_t)t->base); break;
     case MK_ACT: sc.a_act[k] = -1; sc_sync(k); break;
     case MK_COUNT: if (sc_cnt_of(k) == m_capplied[k]) sc_count(k, m_cbase[k]); m_cb_ok[k] = 0; break;
+    case MK_RATE: rt_mod(RT_NOMOD); break;
     }
 }
 static int mt_same(const mt_t *a, const mt_t *b) { return a->kind == b->kind && a->lane == b->lane && a->pid == b->pid && a->grp == b->grp && a->id == b->id; }
@@ -599,9 +629,13 @@ static void mod_pos_poll(void)
     ms = mblk_ms; p = mpos;
     el = ms - beat_t0;
     if ((int32_t)el < 0) el = 0;
-    want = ((beat_k0 * 4u) % TX_POS_WRAP + (el / bm % 768u) * 96u) % TX_POS_WRAP;
+    {
+        uint32_t t0 = (beat_k0 * 4u) % TX_POS_WRAP + (el / bm % 768u) * 96u;   /* (the laps: as the ticks, RATE) */
+        mpos_snap_l = (beat_k0 * 4u) / TX_POS_WRAP + t0 / TX_POS_WRAP;
+        want = t0 % TX_POS_WRAP;
+    }
     want = (want << 8) + (el % bm) * 24576u / bm;
-    if (want >= MPOS_W) want -= MPOS_W;
+    if (want >= MPOS_W) { want -= MPOS_W; mpos_snap_l++; }
     err = (int32_t)(want - p);
     if (err > (int32_t)(MPOS_W / 2u)) err -= (int32_t)MPOS_W;
     if (err < -(int32_t)(MPOS_W / 2u)) err += (int32_t)MPOS_W;
@@ -622,6 +656,16 @@ static void mod_poll(void)
     for (t = 0; t < b->nt; t++) {               /* HOW MANY: through the lane model, every 250 ms at most */
         const mt_t *d = &b->t[t];
         int32_t q, cur;
+        if (d->kind == MK_RATE) {               /* DIVIDE: the nearest step, with a third of a step of hysteresis,
+                                                 * every 40 ms at most (once the interrupt has the routes: m_fq8 is
+                                                 * theirs) */
+            if (m_seen != mgen || fm1_ms - m_rt_t < 40u) continue;
+            q = m_fq8[t]; cur = (int32_t)rt_mnow();
+            if (q > (cur << 8) - 170 && q < (cur << 8) + 170) continue;
+            m_rt_t = fm1_ms;
+            rt_mod((uint32_t)((q + 128) >> 8));
+            continue;
+        }
         if (d->kind != MK_COUNT) continue;
         k = d->lane;
         q = m_fq8[t]; cur = (int32_t)sc_cnt_of(k);

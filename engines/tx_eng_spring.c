@@ -62,7 +62,7 @@ static void set_param(spring_t *s, unsigned id, unsigned v)
     s->p[id] = (uint8_t)v;
     switch (id) {
     case P_LENGTH: s->td_l2 = 935968 + (int32_t)(v * 1032u); break;       /* log2(20000 us) + v x 2 oct / 127 */
-    case P_RADIUS: s->fc = tx_knob_exp(v, 1500u, 113808); break;          /* 1.5 .. 5 kHz (1.74 oct) */
+    case P_RADIUS: s->fc = tx_knob_exp_f(v, 1500u, 113808); break;          /* 1.5 .. 5 kHz (1.74 oct) */
     case P_DECAY: s->g = 16384u + v * 118u; break;                       /* 0.5 .. 0.96, Q15 */
     case P_CHIRP: s->m = v <= 84u ? 10u + (v * 30u) / 127u : 29u + ((v - 84u) * 31u) / 43u; break;   /* (to 84, the
                                                  * default, as before; above it on to 60, once over the CPU rule) */
@@ -96,7 +96,8 @@ static void spring_key(void *st, uint8_t note, uint8_t vel, uint8_t on)
 static void spring_param(void *st, uint8_t id, uint8_t val)
 {
     spring_t *s = (spring_t *)st;
-    if (tx_cloud_keyat(&s->cloud, id, val)) return;          /* (a press's own sample: TX_PID_KEYAT) */
+    if (id == TX_PID_RATE) tx_vary_rate(&s->vy, val);       /* (DIVIDE: the drift slower too) */
+    if (tx_cloud_keyat(&s->cloud, id, val) || tx_cloud_rateat(&s->cloud, id, val)) return;   /* (TX_PID_KEYAT, TX_PID_RATE) */
     if (id == TX_PID_PARTICLES) {
         unsigned i;
         s->limit = (uint8_t)(val < 1u ? 1u : val > NV ? NV : val);
